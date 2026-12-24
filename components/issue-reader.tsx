@@ -5,7 +5,7 @@ import { formatIssueDate } from "../lib/content/issues";
 import { Archive } from "./icons";
 
 export function IssueReader({ issue }: { issue: NewsletterIssue }) {
-  return <main className="subscriber-main issue-page">
+  return <div style={{ maxWidth: '600px', margin: '0 auto' }}> main className="subscriber-main issue-page">
     <section className="issue-title shell">
       <div><p className="subscriber-eyebrow">{formatIssueDate(issue.publishedAt)}</p><h1>{issue.title}</h1><p>{issue.excerpt}</p></div>
       <Link className="button button-outline" href="/app/archive"><Archive /> View archive</Link>
