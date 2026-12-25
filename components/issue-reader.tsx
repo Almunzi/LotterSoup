@@ -11,7 +11,7 @@ export function IssueReader({ issue }: { issue: NewsletterIssue }) {
       <Link className="button button-outline" href="/app/archive"><Archive /> View archive</Link>
     </section>
     <section className="shell issue-reader" aria-label={issue.title}>
-      {issue.contentHtml
+      {issue.contentHtml?
         ? <article className="mailchimp-issue" dangerouslySetInnerHTML={{ __html: issue.contentHtml }} />
         : issue.imagePath
           ? <Image src={`/api/issues/${encodeURIComponent(issue.slug)}/image`} width={issue.imageWidth} height={issue.imageHeight} priority unoptimized alt={`${issue.title} LotterySoup newsletter`} />
