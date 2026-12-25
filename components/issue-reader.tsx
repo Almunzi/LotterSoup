@@ -12,6 +12,7 @@ export function IssueReader({ issue }: { issue: NewsletterIssue }) {
     </section>
     <section className="shell issue-reader" aria-label={issue.title}>
       {issue.contentHtml?
+      
     <article className="mailchimp-issue" dangerouslySetInnerHTML={{ __html: issue.contentHtml }} />
         
         : issue.imagePath
