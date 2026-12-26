@@ -336,16 +336,54 @@ img { display: block; max-width: 100%; }
 .install-card .install-help { right: 0; bottom: calc(100% + 10px); }
 
 .issue-page { padding: 65px 0 90px; }
-.issue-title { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 34px; }
+.issue-title { overflow-wrap: anywhere; display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 34px; }
 .issue-title .subscriber-eyebrow { color: var(--red); }
 .issue-title h1 { color: var(--navy); font-size: clamp(45px, 5vw, 64px); }
 .issue-title p:not(.subscriber-eyebrow) { color: var(--muted); font-size: 14px; }
 .issue-reader { max-width: 920px; padding: 20px; border: 1px solid #d4dce7; background: #fff; box-shadow: 0 14px 38px rgba(0, 28, 82, .12); }
 .issue-reader img { width: 100%; height: auto; }
-.mailchimp-issue { width: 100%; overflow: hidden; color: #243047; line-height: 1.6; }
+.mailchimp-issue { container-type: inline-size; width: 100%; overflow-wrap: anywhere; overflow-x: auto; color: #243047; line-height: 1.6; }
 .mailchimp-issue > table, .mailchimp-issue > div, .mailchimp-issue > section { max-width: 100% !important; margin-right: auto !important; margin-left: auto !important; }
-.mailchimp-issue table { max-width: 100% !important; border-collapse: collapse; }
+.mailchimp-issue table { max-width: 100%; border-collapse: collapse; }
 .mailchimp-issue td, .mailchimp-issue th { max-width: 100%; }
+.mailchimp-issue table[role="presentation"] { border-collapse: separate; border-spacing: 0; }
+.mailchimp-issue td:has(> h3, > p + p):not(:has(> table)) { padding: 12px 14px; }
+.mailchimp-issue td:has(> h3) :is(h3, p) { font-family: inherit; font-size: 16px !important; line-height: 1.5 !important; }
+.mailchimp-issue td:has(> h3) a { display: inline-block; padding: 8px 12px; background: var(--yellow); color: var(--navy) !important; }
+.mailchimp-issue td[style*="border-radius:20px"] { padding: 5px 10px; text-align: center; font-size: 12px !important; }
+.mailchimp-issue td[align="center"]:has(> table > tbody > tr > td[style*="border-radius:20px"]) { padding-bottom: 6px !important; }
+.mailchimp-issue table[role="presentation"] > tbody > tr > td[width$="%"]:not(:only-child) { padding: 10px 8px !important; }
+/* Stack email columns without breaking the nested rows of lottery balls. */
+@container (max-width: 599px) {
+  .mailchimp-issue table[role="presentation"][width]:not([width$="%"]) { width: 100% !important; }
+  .mailchimp-issue div[style*="font-size:44px"] { font-size: min(44px, 13cqi) !important; }
+  .mailchimp-issue td:has(> div[style*="border-radius:50%"]) { padding-inline: 1px !important; }
+  .mailchimp-issue :is(div, td)[style*="border-radius:50%"] {
+    max-width: 11cqi;
+    height: auto !important;
+    aspect-ratio: 1;
+    line-height: normal !important;
+    display: grid;
+    place-items: center;
+  }
+  .mailchimp-issue td[style*="border-radius:50%"] { font-size: min(15px, 4cqi) !important; }
+  .mailchimp-issue tr:has(> td[style*="border-radius:50%"]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .mailchimp-issue tr:has(> td[style*="border-radius:50%"]) > td:not([align]) { width: auto !important; }
+  .mailchimp-issue table[role="presentation"] > tbody > tr:has(> td[width$="%"]:not(:only-child)) {
+    display: block;
+  }
+  .mailchimp-issue table[role="presentation"] > tbody > tr > td[width$="%"]:not(:only-child) {
+    display: block;
+    width: 100% !important;
+  }
+}
 .mailchimp-issue img { max-width: 100% !important; height: auto !important; }
 .mailchimp-issue a { color: #096daf; text-decoration: underline; overflow-wrap: anywhere; }
 .mailchimp-issue h1, .mailchimp-issue h2, .mailchimp-issue h3 { color: var(--navy); line-height: 1.1; }
@@ -501,7 +539,7 @@ img { display: block; max-width: 100%; }
   .install-card .install-help { right: auto; left: 0; width: 100%; }
   .issue-page { padding-top: 46px; }
   .issue-title { align-items: flex-start; flex-direction: column; }
-  .issue-title h1 { font-size: 45px; }
+  .issue-title h1 { font-size: min(45px, 12.5vw); }
   .issue-reader { width: calc(100% - 20px); padding: 7px; }
   .archive-hero, .account-hero { padding: 50px 0 42px; }
   .archive-hero h1, .account-hero h1 { font-size: 46px; }

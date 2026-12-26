@@ -42,15 +42,38 @@ type IssueRow = {
   published_at: string;
 };
 
+// Mailchimp's campaign HTML still contains email-only merge fields. Clean
+// them at read time so archived editions benefit too, then always sanitize.
+function readerHtml(html: string, publishedAt: string) {
+  const body = html
+    .replace(/^\s*\.?\s*\*\|MC:SUBJECT\|\*/i, "")
+    .replace(/<(div|span)\b[^>]*>\s*\*\|MC_PREVIEW_TEXT\|\*[^<]*<\/\1>/i, "")
+    .replace(/(?:(?:Having trouble viewing this email\?|\|)\s*)?<a href="\*\|(?:ARCHIVE|UPDATE_PROFILE|UNSUB)\|\*"[^>]*>[^<]*<\/a>/gi, "")
+    .replaceAll("*|CURRENT_YEAR|*", publishedAt.slice(0, 4))
+    .replaceAll("*|LIST:COMPANY|*", "LotterySoup")
+    .replaceAll("*|Member|*", "our subscribers")
+    .replace(/\*\|(?:LIST:ADDRESS|LIST:DESCRIPTION|HTML:LIST_ADDRESS_HTML)\|\*/g, "")
+    .replace(/Displaying [^<>\n]+\.html\.\s*$/i, "");
+  return sanitizeMailchimpHtml(body);
+}
+
+// When Mailchimp supplies the full plain-text email instead of preview
+// copy, the archive excerpt ends mid-sentence or contains merge fields.
+function readerExcerpt(excerpt: string) {
+  if (excerpt.length < 300 && !excerpt.includes("*|")) return excerpt;
+  const preview = excerpt.replace(/^\.\s+/, "").split("*|")[0].trim();
+  return preview.match(/^.*?[.!?](?=\s|$)/)?.[0] || preview;
+}
+
 function toIssue(row: IssueRow): NewsletterIssue {
   return {
     slug: row.slug,
     title: row.title,
-    excerpt: row.excerpt,
+    excerpt: row.source === "mailchimp" ? readerExcerpt(row.excerpt) : row.excerpt,
     imagePath: row.image_path?.startsWith("/") ? row.image_path : null,
     imageWidth: row.image_width,
     imageHeight: row.image_height,
-    contentHtml: row.content_html ? sanitizeMailchimpHtml(row.content_html) : null,
+    contentHtml: row.content_html ? readerHtml(row.content_html, row.published_at) : null,
     thumbnailUrl: row.thumbnail_url?.startsWith("https://") ? row.thumbnail_url : null,
     source: row.source === "mailchimp" ? "mailchimp" : "local",
     publishedAt: row.published_at,
