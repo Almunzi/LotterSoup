@@ -48,13 +48,13 @@ function readerHtml(html: string, publishedAt: string) {
   const body = html
     .replace(/^\s*\.?\s*\*\|MC:SUBJECT\|\*/i, "")
     .replace(/<(div|span)\b[^>]*>\s*\*\|MC_PREVIEW_TEXT\|\*[^<]*<\/\1>/i, "")
-    .replace(/(?:(?:Having trouble viewing this email\?|\|)\s*)?<a href="\*\|(?:ARCHIVE|UPDATE_PROFILE|UNSUB)\|\*"[^>]*>[^<]*<\/a>/gi, "")
+    .replace(/(?:(?:Having trouble viewing this email\?|\|)\s*)?<a\b[^>]*\shref="\*\|(?:ARCHIVE|UPDATE_PROFILE|UNSUB)\|\*"[^>]*>[\s\S]*?<\/a>/gi, "")
     .replaceAll("*|CURRENT_YEAR|*", publishedAt.slice(0, 4))
     .replaceAll("*|LIST:COMPANY|*", "LotterySoup")
     .replaceAll("*|Member|*", "our subscribers")
     .replace(/\*\|(?:LIST:ADDRESS|LIST:DESCRIPTION|HTML:LIST_ADDRESS_HTML)\|\*/g, "")
     .replace(/Displaying [^<>\n]+\.html\.\s*$/i, "");
-  return sanitizeMailchimpHtml(body);
+  return sanitizeMailchimpHtml(body).trim();
 }
 
 // When Mailchimp supplies the full plain-text email instead of preview

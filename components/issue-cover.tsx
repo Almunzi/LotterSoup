@@ -28,11 +28,11 @@ export function IssueCover({ issue, sizes, priority = false }: IssueCoverProps) 
     />;
   }
 
-  return <Image
-    src="/newsletter-header.png"
-    fill
-    sizes={sizes}
-    priority={priority}
-    alt={`${issue.title} cover`}
-  />;
+  const date = new Date(issue.publishedAt);
+  const month = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  return <div className="issue-date-cover" aria-hidden="true">
+    <strong>{month}</strong>
+    <span>{date.getUTCDate()}</span>
+    <small>{date.getUTCFullYear()}</small>
+  </div>;
 }

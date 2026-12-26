@@ -316,6 +316,29 @@ img { display: block; max-width: 100%; }
 .dashboard-cover { position: relative; align-self: end; width: min(100%, 430px); height: 470px; overflow: hidden; border: 8px solid #fff; border-bottom: 0; background: #fff; box-shadow: 0 14px 35px rgba(0,0,0,.25); }
 .dashboard-cover img { object-fit: cover; object-position: top; }
 .dashboard-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Text-only campaigns have no artwork. Use the issue date at any aspect ratio. */
+.issue-date-cover {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  background: var(--navy);
+  color: white;
+  font-family: var(--font-barlow-condensed), sans-serif;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.issue-date-cover strong { font-size: 17cqmin; letter-spacing: .08em; color: var(--yellow); }
+.issue-date-cover span { font-size: 46cqmin; line-height: .95; }
+.issue-date-cover small { font-size: 14cqmin; letter-spacing: .08em; color: #8ddcff; }
+.dashboard-cover:has(.issue-date-cover) { height: auto; aspect-ratio: 600 / 176; align-self: center; border: 0; box-shadow: 0 0 0 6px white; margin-block: 6px; }
+.dashboard-cover .issue-date-cover { background: url("/newsletter-header.png") center / contain no-repeat white; }
+.dashboard-cover .issue-date-cover > * { display: none; }
+.archive-item, .latest-issue-copy, .subscriber-hero-grid { overflow-wrap: anywhere; }
 .dashboard-section { padding-top: 70px; padding-bottom: 85px; }
 .dashboard-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 27px; }
 .dashboard-heading h2, .install-card h2, .archive-content h2 { margin: 0; color: var(--navy); font-family: var(--font-barlow-condensed), "Arial Narrow", Arial, sans-serif; font-size: 38px; line-height: 1; text-transform: uppercase; }
@@ -341,10 +364,12 @@ img { display: block; max-width: 100%; }
 .issue-title h1 { color: var(--navy); font-size: clamp(45px, 5vw, 64px); }
 .issue-title p:not(.subscriber-eyebrow) { color: var(--muted); font-size: 14px; }
 .issue-reader { max-width: 920px; padding: 20px; border: 1px solid #d4dce7; background: #fff; box-shadow: 0 14px 38px rgba(0, 28, 82, .12); }
-.issue-reader img { width: 100%; height: auto; }
+.issue-reader > img { width: 100%; height: auto; }
 .mailchimp-issue { container-type: inline-size; width: 100%; overflow-wrap: anywhere; overflow-x: auto; color: #243047; line-height: 1.6; }
 .mailchimp-issue > table, .mailchimp-issue > div, .mailchimp-issue > section { max-width: 100% !important; margin-right: auto !important; margin-left: auto !important; }
 .mailchimp-issue table { max-width: 100%; border-collapse: collapse; }
+.mailchimp-issue > table[role="presentation"] { table-layout: fixed; width: 100% !important; }
+.mailchimp-issue :is(div, section) { max-width: 100%; }
 .mailchimp-issue td, .mailchimp-issue th { max-width: 100%; }
 .mailchimp-issue table[role="presentation"] { border-collapse: separate; border-spacing: 0; }
 .mailchimp-issue td:has(> h3, > p + p):not(:has(> table)) { padding: 12px 14px; }
@@ -352,10 +377,10 @@ img { display: block; max-width: 100%; }
 .mailchimp-issue td:has(> h3) a { display: inline-block; padding: 8px 12px; background: var(--yellow); color: var(--navy) !important; }
 .mailchimp-issue td[style*="border-radius:20px"] { padding: 5px 10px; text-align: center; font-size: 12px !important; }
 .mailchimp-issue td[align="center"]:has(> table > tbody > tr > td[style*="border-radius:20px"]) { padding-bottom: 6px !important; }
-.mailchimp-issue table[role="presentation"] > tbody > tr > td[width$="%"]:not(:only-child) { padding: 10px 8px !important; }
+.mailchimp-issue table[role="presentation"] > tbody > tr > td:is([width$="%"], [style*="width:50%"]):not(:only-child) { padding: 10px 8px !important; }
 /* Stack email columns without breaking the nested rows of lottery balls. */
 @container (max-width: 599px) {
-  .mailchimp-issue table[role="presentation"][width]:not([width$="%"]) { width: 100% !important; }
+  .mailchimp-issue table:is([width]:not([width$="%"]), [style^="width:"]) { width: 100% !important; }
   .mailchimp-issue div[style*="font-size:44px"] { font-size: min(44px, 13cqi) !important; }
   .mailchimp-issue td:has(> div[style*="border-radius:50%"]) { padding-inline: 1px !important; }
   .mailchimp-issue :is(div, td)[style*="border-radius:50%"] {
@@ -376,10 +401,10 @@ img { display: block; max-width: 100%; }
     white-space: nowrap;
   }
   .mailchimp-issue tr:has(> td[style*="border-radius:50%"]) > td:not([align]) { width: auto !important; }
-  .mailchimp-issue table[role="presentation"] > tbody > tr:has(> td[width$="%"]:not(:only-child)) {
+  .mailchimp-issue table[role="presentation"] > tbody > tr:has(> td:is([width$="%"], [style*="width:50%"]):not(:only-child)) {
     display: block;
   }
-  .mailchimp-issue table[role="presentation"] > tbody > tr > td[width$="%"]:not(:only-child) {
+  .mailchimp-issue table[role="presentation"] > tbody > tr > td:is([width$="%"], [style*="width:50%"]):not(:only-child) {
     display: block;
     width: 100% !important;
   }
@@ -403,8 +428,8 @@ img { display: block; max-width: 100%; }
 .archive-thumb img { object-fit: cover; object-position: top; }
 .archive-thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .archive-item > div:last-child { align-self: center; }
-.archive-item small { display: block; margin-top: 9px; color: #7b8799; font-size: 10px; font-weight: 700; text-transform: uppercase; }
-.archive-item .archive-current + small { display: inline-block; margin: 0 0 0 9px; }
+.archive-item > div:last-child > small { display: block; margin-top: 9px; color: #7b8799; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.archive-item > div:last-child > .archive-current + small { display: inline-block; margin: 0 0 0 9px; }
 .archive-current { display: inline-block; padding: 5px 8px; background: var(--red); color: #fff; font-size: 9px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
 .archive-item h3 { margin: 13px 0 9px; color: var(--navy); font-size: 28px; text-transform: uppercase; }
 .archive-item p { max-width: 620px; margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
