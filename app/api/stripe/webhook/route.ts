@@ -4,6 +4,7 @@ import { getStripe } from "../../../../lib/billing/stripe";
 import {
   markWebhookProcessed,
   syncCheckoutSession,
+  syncCompletedCheckout,
   syncStripeCustomer,
   syncInvoice,
   syncSubscription,
@@ -31,8 +32,8 @@ export async function POST(request: Request) {
   try {
     const rawBody = await request.text();
     event = getStripe().webhooks.constructEvent(rawBody, signature, webhookSecret);
-  } catch (error) {
-    console.error("Stripe webhook signature verification failed", error);
+  } catch {
+    console.error("Stripe webhook signature verification failed");
     return Response.json({ error: "Invalid webhook signature." }, { status: 400 });
   }
 
@@ -42,9 +43,12 @@ export async function POST(request: Request) {
     }
 
     switch (event.type) {
-      case "checkout.session.completed":
-        await syncCheckoutSession(event.data.object as Stripe.Checkout.Session, "complete");
+      case "checkout.session.completed": {
+        const session = event.data.object;
+        await syncCompletedCheckout(session);
+        if (session.mode === "subscription") queueMailchimpSync(session.customer);
         break;
+      }
       case "checkout.session.expired":
         await syncCheckoutSession(event.data.object as Stripe.Checkout.Session, "expired");
         break;

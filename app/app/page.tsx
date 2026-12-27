@@ -3,6 +3,7 @@ import { ArrowRight, Check, Newspaper } from "../../components/icons";
 import { InstallAppButton } from "../../components/install-app-button";
 import { IssueCover } from "../../components/issue-cover";
 import { requireSubscriber } from "../../lib/auth/authorization";
+import { getSupabaseAdmin } from "../../lib/billing/supabase-admin";
 import { getLatestIssue } from "../../lib/content/issues";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,11 @@ export const metadata = { title: "Subscriber Home" };
 
 export default async function SubscriberDashboard() {
   const { user, access } = await requireSubscriber();
-  const latestIssue = await getLatestIssue();
+  const [latestIssue, { data: contact }] = await Promise.all([
+    getLatestIssue(),
+    getSupabaseAdmin().from("mailchimp_member_syncs")
+      .select("mailchimp_status").eq("user_id", user.id).maybeSingle(),
+  ]);
   const firstName = user.name?.split(" ")[0] || "there";
 
   return <main className="subscriber-main">
@@ -20,6 +25,9 @@ export default async function SubscriberDashboard() {
           <p className="subscriber-eyebrow">Subscriber dashboard</p>
           <h1><span>Welcome, {firstName}.</span> Your latest serving is ready.</h1>
           <p>Open this week&apos;s LotterySoup update for Powerball and Mega Millions information, number trends, news, and the weekly AI number generator.</p>
+          {contact?.mailchimp_status === "pending" && (
+            <p role="status"><strong>Confirm your email.</strong> Check your inbox or spam folder for the Mailchimp confirmation link to receive subscriber emails.</p>
+          )}
           <div className="subscriber-hero-actions">
             <Link className="button button-yellow" href="/app/issues/latest">Read latest issue <ArrowRight /></Link>
             <Link className="plain-link" href="/app/archive">View issue archive</Link>

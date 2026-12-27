@@ -7,6 +7,8 @@ import { billingPlans, getPlanIdForStripePrice, isBillingPlanId, type BillingPla
 import { getStripe } from "../../../lib/billing/stripe";
 import { subscriptionAllowsAccess } from "../../../lib/billing/subscription-status";
 import { linkCheckoutToUser } from "../../../lib/auth/link-subscription";
+import { normalizeEmail } from "../../../lib/auth/validation";
+import { syncCompletedCheckout } from "../../../lib/billing/sync";
 import { getFreshAuthenticatedUser } from "../../../lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +31,8 @@ export default async function SubscriptionSuccessPage({ searchParams }: PageProp
   let planId: BillingPlanId | null = null;
   let trialEnds: string | null = null;
   let confirmed = false;
+  let linked = false;
+  let differentAccount = false;
 
   if (sessionId?.startsWith("cs_")) {
     try {
@@ -43,17 +47,22 @@ export default async function SubscriptionSuccessPage({ searchParams }: PageProp
       const metadataPlan = session.metadata?.plan_id;
       planId = isBillingPlanId(metadataPlan) ? metadataPlan : getPlanIdForStripePrice(priceId);
       trialEnds = formatDate(subscription?.trial_end || null);
-      confirmed = session.status === "complete" && Boolean(
+      confirmed = Boolean(planId) && session.mode === "subscription" && session.status === "complete" && Boolean(
         subscription && subscriptionAllowsAccess(subscription.status),
       );
 
-      // Webhooks remain authoritative, but synchronizing here gives a signed-in
-      // customer immediate access even if Stripe's webhook delivery is delayed.
-      if (confirmed && user && sessionId) {
-        try {
+      // A shared device can still be signed in as a different subscriber.
+      if (confirmed && subscription && planId) {
+        differentAccount = Boolean(user && (
+          normalizeEmail(user.email || "") !== normalizeEmail(session.customer_details?.email || "")
+          || (session.client_reference_id && session.client_reference_id !== user.id)
+        ));
+        if (user && !differentAccount) {
           await linkCheckoutToUser(sessionId, user);
-        } catch (error) {
-          console.error("Unable to link signed-in Checkout session", error);
+          linked = true;
+        } else {
+          // Persist the verified checkout even if webhook delivery is delayed.
+          await syncCompletedCheckout(session);
         }
       }
     } catch (error) {
@@ -74,15 +83,28 @@ export default async function SubscriptionSuccessPage({ searchParams }: PageProp
           <p>Your {plan?.name.toLowerCase() || "selected"} subscription is set up. Your first seven days are free{trialEnds ? ` through ${trialEnds}` : ""}.</p>
           <div className="status-details">
             <div><span>Plan</span><strong>{plan ? `${plan.name} · ${plan.price} ${plan.period}` : "LotterySoup subscription"}</strong></div>
-            <div><span>Access</span><strong>Active during your free trial</strong></div>
+            <div><span>Account</span><strong>{linked ? "Linked" : "Setup required"}</strong></div>
           </div>
           <div className="status-actions">
-            <a className="button" href={user ? "/app" : `/signup?session_id=${encodeURIComponent(sessionId || "")}`}>{user ? "Open subscriber app" : "Create subscriber account"} <ArrowRight /></a>
+            {differentAccount ? (
+              <PendingForm action="/auth/logout" method="post">
+                <input type="hidden" name="session_id" value={sessionId} />
+                <PendingSubmitButton pendingLabel="Signing out…">Switch accounts</PendingSubmitButton>
+              </PendingForm>
+            ) : linked ? (
+              <a className="button" href="/app">Open subscriber app <ArrowRight /></a>
+            ) : !user ? (
+              <a className="button" href={`/signup?session_id=${encodeURIComponent(sessionId || "")}`}>Create subscriber account <ArrowRight /></a>
+            ) : (
+              <a className="button" href={`/subscription/success?session_id=${encodeURIComponent(sessionId || "")}`}>Retry linking</a>
+            )}
             <PendingForm action="/api/stripe/portal" method="post">
               <input type="hidden" name="session_id" value={sessionId} />
               <PendingSubmitButton className="button button-outline" pendingLabel="Opening Stripe…">Manage billing</PendingSubmitButton>
             </PendingForm>
           </div>
+          {differentAccount && <p role="alert">You’re signed in with a different account. Switch accounts and use the email from checkout. You don’t need to pay again.</p>}
+          {user && !differentAccount && !linked && <p role="alert">Your subscription is confirmed, but we couldn’t link your login. Retry linking without paying again.</p>}
           {!user && <p className="status-footnote">Create your login with the same email used at checkout to open the subscriber app.</p>}
         </> : <>
           <p>The payment may still be processing, or this confirmation link may be incomplete. Please check your Stripe receipt or contact team@lotterysoup.com.</p>

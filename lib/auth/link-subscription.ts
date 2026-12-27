@@ -3,7 +3,7 @@ import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { isBillingPlanId } from "../billing/plans";
 import { getStripe } from "../billing/stripe";
-import { syncCheckoutSession, syncSubscription } from "../billing/sync";
+import { syncCompletedCheckout } from "../billing/sync";
 import { getSupabaseAdmin } from "../billing/supabase-admin";
 import { safeSyncMailchimpSubscriberForUserId } from "../mailchimp/subscribers";
 import { normalizeEmail } from "./validation";
@@ -48,24 +48,17 @@ export async function getCheckoutIdentity(sessionId: string) {
 
 async function linkCustomer(customer: string, user: User) {
   const admin = getSupabaseAdmin();
-  const { data: existing, error: readError } = await admin
-    .from("stripe_customers")
-    .select("user_id, email")
-    .eq("stripe_customer_id", customer)
-    .maybeSingle();
-
-  if (readError) throw new Error(readError.message);
-  if (!existing) throw new Error("Stripe customer has not been synchronized.");
-  if (existing.user_id && existing.user_id !== user.id) {
-    throw new Error("This subscription is already linked to another account.");
-  }
-
-  const { error } = await admin
+  // Claim only an unlinked customer or the current user's existing link.
+  const { data, error } = await admin
     .from("stripe_customers")
     .update({ user_id: user.id, updated_at: new Date().toISOString() })
-    .eq("stripe_customer_id", customer);
+    .eq("stripe_customer_id", customer)
+    .or(`user_id.is.null,user_id.eq.${user.id}`)
+    .select("stripe_customer_id")
+    .maybeSingle();
 
   if (error) throw new Error(error.message);
+  if (!data) throw new Error("This subscription could not be linked to this account.");
 }
 
 export async function linkCheckoutToUser(sessionId: string, user: User) {
@@ -87,14 +80,14 @@ export async function linkCheckoutToUser(sessionId: string, user: User) {
     !stripeCustomerId ||
     !subscriptionId ||
     !checkoutEmail ||
+    (session.client_reference_id && session.client_reference_id !== user.id) ||
     !isBillingPlanId(session.metadata?.plan_id) ||
     normalizeEmail(checkoutEmail) !== normalizeEmail(user.email || "")
   ) {
     throw new Error("The account email does not match this subscription.");
   }
 
-  await syncCheckoutSession(session, "complete");
-  await syncSubscription(await stripe.subscriptions.retrieve(subscriptionId));
+  await syncCompletedCheckout(session);
   await linkCustomer(stripeCustomerId, user);
   await safeSyncMailchimpSubscriberForUserId(user.id);
 }
@@ -106,7 +99,7 @@ export async function linkCustomersForUser(user: User) {
   const { data: customers, error } = await admin
     .from("stripe_customers")
     .select("stripe_customer_id, user_id")
-    .ilike("email", normalizeEmail(user.email));
+    .eq("email", normalizeEmail(user.email));
 
   if (error) throw new Error(error.message);
   let linked = 0;

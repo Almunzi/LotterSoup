@@ -96,6 +96,17 @@ export async function syncCheckoutSession(
   await throwOnError(error);
 }
 
+// Checkout and subscription events can arrive in either order. Always use
+// the current Stripe subscription, never the status of a delayed event.
+export async function syncCompletedCheckout(session: Stripe.Checkout.Session) {
+  await syncCheckoutSession(session, "complete");
+  if (session.mode !== "subscription" || !session.subscription) return;
+  const subscription = typeof session.subscription === "string"
+    ? await getStripe().subscriptions.retrieve(session.subscription)
+    : session.subscription;
+  await syncSubscription(subscription);
+}
+
 export async function syncSubscription(subscription: Stripe.Subscription) {
   const customerId = objectId(subscription.customer);
   if (!customerId) throw new Error("Stripe subscription has no customer.");

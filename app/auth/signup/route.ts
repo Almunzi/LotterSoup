@@ -46,8 +46,16 @@ export async function POST(request: Request) {
     }
 
     if (data.session && data.user) {
-      await linkCheckoutToUser(sessionId, data.user);
-      return NextResponse.redirect(new URL("/app", request.url), 303);
+      try {
+        await linkCheckoutToUser(sessionId, data.user);
+        return NextResponse.redirect(new URL("/app", request.url), 303);
+      } catch {
+        // The login already exists. Let the confirmation page retry linking
+        // instead of asking the subscriber to register or check out again.
+        const url = new URL("/subscription/success", request.url);
+        url.searchParams.set("session_id", sessionId);
+        return NextResponse.redirect(url, 303);
+      }
     }
 
     return signupRedirect(request, sessionId, "confirmation");

@@ -89,7 +89,17 @@ export async function getPublishedIssues() {
       .order("published_at", { ascending: false });
 
     if (error) throw new Error(error.message);
-    return data?.length ? (data as IssueRow[]).map(toIssue) : [bundledIssue];
+    if (!data?.length) return [bundledIssue];
+    // Campaign IDs change on resends. Keep the newest copy of each day's
+    // rendered edition, including its images and links in the comparison.
+    const seen = new Set<string>();
+    return (data as IssueRow[]).map(toIssue).filter(issue => {
+      if (issue.source !== "mailchimp" || !issue.contentHtml) return true;
+      const key = issue.publishedAt.slice(0, 10) + issue.contentHtml;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   } catch (error) {
     console.error("Unable to load newsletter archive; using bundled issue", error);
     return [bundledIssue];
