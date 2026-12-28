@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "../billing/supabase-admin";
 import { mailchimpRequest } from "./client";
 import { getMailchimpConfig } from "./config";
 import { plainTextFromHtml, sanitizeMailchimpHtml } from "./sanitize";
+import { dailySubject, dailyTitlePrefix, ticketTemplate } from "./ticket-settings";
 
 type MailchimpCampaign = {
   id: string;
@@ -11,6 +12,7 @@ type MailchimpCampaign = {
   create_time?: string;
   send_time?: string;
   settings?: {
+    template_id?: number;
     preview_text?: string;
     subject_line?: string;
     title?: string;
@@ -56,7 +58,10 @@ export async function syncMailchimpCampaignArchive() {
     sort_dir: "DESC",
   });
   const response = await mailchimpRequest<CampaignList>(`/campaigns?${params.toString()}`);
-  const campaigns = response.campaigns || [];
+  const campaigns = (response.campaigns || []).filter(campaign =>
+    !campaign.settings?.title?.startsWith(dailyTitlePrefix)
+    && campaign.settings?.subject_line?.trim().toLowerCase() !== dailySubject.toLowerCase()
+    && campaign.settings?.template_id !== ticketTemplate);
 
   if (!campaigns.length) return { available: 0, imported: 0, existing: 0 };
 

@@ -4,6 +4,7 @@ import { getSubscriptionAccountForUser } from "../billing/access";
 import { getSupabaseAdmin } from "../billing/supabase-admin";
 import { mailchimpRequest, mailchimpSubscriberHash } from "./client";
 import { getMailchimpConfig, isMailchimpConfigured } from "./config";
+import { dailyDeliveryEnabled } from "./ticket-settings";
 
 type MailchimpMember = {
   email_address: string;
@@ -70,11 +71,12 @@ export async function syncMailchimpSubscriberForUserId(userId: string): Promise<
     );
 
     const status = account.cancelAtPeriodEnd ? "cancelled" : account.status;
-    // Adding this tag starts the ticket automation. Wait for double opt-in
-    // and never remove/reapply a customer's tag on routine billing updates.
+    // The old one-time flow starts on this tag. Once daily delivery takes
+    // over, keep existing tags but never start that flow for a new signup.
     const customerTag = "LotterySoup Customer";
     const startTickets = account.allowed && member.status === "subscribed"
-      && !member.tags?.some(tag => tag.name === customerTag);
+      && !member.tags?.some(tag => tag.name === customerTag)
+      && !await dailyDeliveryEnabled();
     const tags = [
       ...(startTickets ? [{ name: customerTag, status: "active" }] : []),
       { name: "LotterySoup Access Active", status: account.allowed ? "active" : "inactive" },
