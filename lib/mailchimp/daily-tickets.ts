@@ -22,7 +22,7 @@ export function inTicketWindow(day: string, now = new Date()) {
 
 type FileEntry = { name: string; full_size_url: string; type: string; size: number; created_at: string };
 type Campaign = {
-  id: string; type: string; status: string;
+  id: string; type: string; status: string; content_type: string;
   settings: { title: string; subject_line: string; template_id: number; reply_to: string };
   recipients: { list_id: string; recipient_count: number; segment_opts?: {
     saved_segment_id: number;
@@ -133,12 +133,14 @@ export async function deliverTickets(run: Run) {
   // The unique digest is reserved before campaign creation. Never automatically
   // resend a photo after an ambiguous response from Mailchimp.
   await record({ image_sha256: digest, recipient_count: count });
+  // Keep the original template ID on the source only. Selecting it again
+  // on the destination lets Mailchimp overwrite our rendered HTML on save.
   const draft = await mailchimpRequest<Campaign>("/campaigns", {
     method: "POST",
     body: JSON.stringify({
       type: "regular",
       recipients: { list_id: audienceId, segment_opts: { saved_segment_id: ACTIVE } },
-      settings: { title, subject_line: SUBJECT, template_id: TEMPLATE,
+      settings: { title, subject_line: SUBJECT, auto_footer: false,
         from_name: "SpotMe20.com", reply_to: source.settings.reply_to },
     }),
   });
@@ -155,7 +157,8 @@ export async function deliverTickets(run: Run) {
   verifyDraft(saved, audienceId, title, count);
   if (finalMembers.size !== count || [...finalMembers].some(id => !members.has(id) || !finalAllowed.has(id)))
     throw Error("audience_changed");
-  if (!checklist.is_ready || actual.html.includes(SAMPLE) || actual.html.split(image.full_size_url).length !== 3)
+  if (!checklist.is_ready || saved.content_type !== "html" || !actual.html?.includes("*|UNSUB|*")
+    || actual.html.includes(SAMPLE) || actual.html.split(image.full_size_url).length !== 3)
     throw Error("invalid_content");
   if (!inTicketWindow(day) || !await run.enabled()) throw Error("send_closed");
   await record({ status: "sending" });
