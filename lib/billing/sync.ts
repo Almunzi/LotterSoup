@@ -176,14 +176,16 @@ export async function syncInvoice(invoice: Stripe.Invoice, paymentStatus: "paid"
   await throwOnError(invoiceError);
 
   if (subscriptionId) {
+    // syncSubscription already stored Stripe's current invoice. A delayed
+    // event for an older invoice belongs only in the invoice history.
     const { error: subscriptionError } = await getSupabaseAdmin()
       .from("stripe_subscriptions")
       .update({
-        latest_invoice_id: invoice.id,
         last_payment_status: paymentStatus,
         updated_at: new Date().toISOString(),
       })
-      .eq("stripe_subscription_id", subscriptionId);
+      .eq("stripe_subscription_id", subscriptionId)
+      .eq("latest_invoice_id", invoice.id);
 
     await throwOnError(subscriptionError);
   }
