@@ -81,6 +81,8 @@ async function simulate(t, opts = {}) {
       const request = JSON.parse(init.body);
       assert.equal(request.recipients.segment_opts.saved_segment_id, 43808);
       assert.equal(request.settings.template_id, undefined);
+      assert.equal(request.settings.subject_line, "Your daily lottery line up — Dec 29, 2026");
+      if (opts.oldSubject) request.settings.subject_line = original.settings.subject_line;
       saved = { ...request, id: "draft", status: "save", content_type: opts.overwrite ? "template" : "html",
         recipients: opts.broad ? { list_id: "qa", recipient_count: 1 } : audience };
       return Response.json(saved);
@@ -119,6 +121,7 @@ for (const [name, options] of Object.entries({
   empty: { empty:true, readOnly:true, state:"skipped" }, missing: { missing:true, readOnly:true, state:"skipped" },
   duplicate: { reused:true, readOnly:true, reject:/duplicate_photo/ },
   invalidPhoto: { bad:true, readOnly:true, reject:/invalid_photo/ },
+  oldSubject: { oldSubject:true, reject:/invalid_content/ },
   templateOverwrite: { overwrite:true, reject:/invalid_content/ },
   missingHtml: { blank:true, reject:/invalid_content/ },
   cancellation: { cancel:true, reject:/audience_changed/ }, paused: { pause:true, reject:/send_closed/ },
@@ -131,6 +134,7 @@ test("ticket campaigns stay out of the newsletter archive", async t => {
     { settings: { title: "SpotMe20 Daily Tickets " + day } },
     { settings: { template_id: 10000232 } },
     { settings: { subject_line: "Your daily lottery line up" } },
+    { settings: { subject_line: "Your daily lottery line up — Dec 29, 2026" } },
   ] }));
   assert.equal((await syncMailchimpCampaignArchive()).available, 0);
 });

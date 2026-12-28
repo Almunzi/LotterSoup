@@ -104,6 +104,11 @@ export async function deliverTickets(run: Run) {
   const { day, preview, record } = run;
   const { audienceId } = getMailchimpConfig();
   const title = dailyTitlePrefix + day;
+  // A distinct subject keeps Gmail from folding new ticket images into an older thread.
+  const dateLabel = new Date(day + "T00:00:00Z").toLocaleDateString("en-US", {
+    timeZone: "UTC", month: "short", day: "numeric", year: "numeric",
+  });
+  const subject = SUBJECT + " — " + dateLabel;
   const [source, content, library, members, allowed] = await Promise.all([
     mailchimpRequest<Campaign>("/campaigns/" + SOURCE),
     mailchimpRequest<{ html: string }>("/campaigns/" + SOURCE + "/content"),
@@ -140,7 +145,7 @@ export async function deliverTickets(run: Run) {
     body: JSON.stringify({
       type: "regular",
       recipients: { list_id: audienceId, segment_opts: { saved_segment_id: ACTIVE } },
-      settings: { title, subject_line: SUBJECT, auto_footer: false,
+      settings: { title, subject_line: subject, auto_footer: false,
         from_name: "SpotMe20.com", reply_to: source.settings.reply_to },
     }),
   });
@@ -157,7 +162,7 @@ export async function deliverTickets(run: Run) {
   verifyDraft(saved, audienceId, title, count);
   if (finalMembers.size !== count || [...finalMembers].some(id => !members.has(id) || !finalAllowed.has(id)))
     throw Error("audience_changed");
-  if (!checklist.is_ready || saved.content_type !== "html" || !actual.html?.includes("*|UNSUB|*")
+  if (saved.settings.subject_line !== subject || !checklist.is_ready || saved.content_type !== "html" || !actual.html?.includes("*|UNSUB|*")
     || actual.html.includes(SAMPLE) || actual.html.split(image.full_size_url).length !== 3)
     throw Error("invalid_content");
   if (!inTicketWindow(day) || !await run.enabled()) throw Error("send_closed");

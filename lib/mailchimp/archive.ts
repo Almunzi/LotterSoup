@@ -60,7 +60,7 @@ export async function syncMailchimpCampaignArchive() {
   const response = await mailchimpRequest<CampaignList>(`/campaigns?${params.toString()}`);
   const campaigns = (response.campaigns || []).filter(campaign =>
     !campaign.settings?.title?.startsWith(dailyTitlePrefix)
-    && campaign.settings?.subject_line?.trim().toLowerCase() !== dailySubject.toLowerCase()
+    && campaign.settings?.subject_line?.trim().toLowerCase().split(" — ")[0] !== dailySubject.toLowerCase()
     && campaign.settings?.template_id !== ticketTemplate);
 
   if (!campaigns.length) return { available: 0, imported: 0, existing: 0 };
