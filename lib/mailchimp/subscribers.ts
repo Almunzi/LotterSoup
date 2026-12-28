@@ -9,6 +9,7 @@ type MailchimpMember = {
   email_address: string;
   id: string;
   status: string;
+  tags?: { name: string }[];
 };
 
 export type MailchimpSyncResult = {
@@ -69,8 +70,13 @@ export async function syncMailchimpSubscriberForUserId(userId: string): Promise<
     );
 
     const status = account.cancelAtPeriodEnd ? "cancelled" : account.status;
+    // Adding this tag starts the ticket automation. Wait for double opt-in
+    // and never remove/reapply a customer's tag on routine billing updates.
+    const customerTag = "LotterySoup Customer";
+    const startTickets = account.allowed && member.status === "subscribed"
+      && !member.tags?.some(tag => tag.name === customerTag);
     const tags = [
-      { name: "LotterySoup Customer", status: "active" },
+      ...(startTickets ? [{ name: customerTag, status: "active" }] : []),
       { name: "LotterySoup Access Active", status: account.allowed ? "active" : "inactive" },
       { name: "LotterySoup Weekly", status: account.planId === "weekly" ? "active" : "inactive" },
       { name: "LotterySoup Monthly", status: account.planId === "monthly" ? "active" : "inactive" },
