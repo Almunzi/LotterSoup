@@ -19,7 +19,7 @@ function usePost() {
       }
       location.assign(done ? "/admin?done=" + done : "/admin?preview=" + result.id);
     } catch {
-      setError("Connection lost. Refresh and check recent uploads before retrying.");
+      setError("Connection lost. Refresh and check recent issues before retrying.");
       setBusy(false);
     }
   }
@@ -58,7 +58,7 @@ export function Composer() {
   const { busy, error, post } = usePost();
   return (
     <section className="paper">
-      <h2>Daily newsletter</h2>
+      <h2>Upload a file</h2>
       <small>Upload your issue first. You can add an image below it on the preview screen.</small>
       <form
         onSubmit={(e) => {

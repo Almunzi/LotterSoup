@@ -6,11 +6,13 @@ Sign in with the approved publisher account. Open **Publishing desk** from **Acc
 
 ### Newsletter
 
-1. Under **Daily newsletter**, enter a title and an optional short summary.
-2. Choose one HTML file up to 500 KB or one JPG, PNG or WebP image up to 4 MB. Use permanent HTTPS links for images in HTML. Remove email merge tags, embedded scripts and tracking. Check older artwork before closing any previous hosting account.
-3. Select **Save & preview**. This creates a private draft. Open any draft again from **Recent uploads**.
-4. Under **Image block**, choose an optional JPG, PNG or WebP up to 4 MB, add an accessible description, and select **Save image & preview**. Any filename works. The image appears below the newsletter. Replace or remove it while the issue is a draft.
-5. Check the content, dates and image before selecting **Publish newsletter**. The whole issue is immediately visible to active subscribers and stays in their archive. There is no separate release time. A duplicate newsletter with the same image cannot be published twice on the same Eastern date.
+1. Choose **Write newsletter** for a blank issue or **Use daily layout** for ready-made sections. **Reuse latest issue** and **Use as template** make a private copy without the previous title, summary or images. Update dates and numbers before publishing.
+2. Add a title and optional summary. Type in the body and select text to format it. Use **Link** for an HTTPS address. A tab backup helps restore unsaved text after refresh. Reselect any new photo. Save a private draft before switching devices or closing the tab.
+3. In **Image block**, choose one JPG, PNG or WebP up to 4 MB. Add an image description. Any filename works. Use **Preview** to check phone and wide layouts, then **Save private draft**. **Save & preview** goes directly to the saved draft.
+4. Review the saved issue. Choose **Edit newsletter** to make changes or **Publish newsletter** to release it to active subscribers. Publishing requires confirmation. Two identical issues with the same artwork cannot be published on the same Eastern date.
+5. Open a released issue from **Recent issues** and select **Edit newsletter** to make a correction. Review and confirm the live update. The issue keeps its URL, original date and daily alert status. A stale tab cannot overwrite a newer version. Use **Use as template** for a new day.
+
+**Imported issues** can still be uploaded as HTML up to 500 KB or a single JPG, PNG or WebP up to 4 MB. Use permanent HTTPS image links in HTML. Remove tracking and email merge tags. Tap text in imported HTML to change it in place. Imported layouts retain their original formatting and use plain-text editing. A flattened image can only be edited at the title, summary and extra image level. The earlier Mailchimp templates are copies of published archive content. Original campaigns stay unchanged.
 
 ### Subscriber alerts
 

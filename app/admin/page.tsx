@@ -1,3 +1,6 @@
+import { getPublishedIssue } from "../../lib/content/issues";
+import { templateBody } from "../../admin/upload";
+import { NewsletterEditor } from "./editor";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFreshAuthenticatedUser } from "../../lib/auth/session";
@@ -25,31 +28,51 @@ function date(value: string) {
 export default async function Desk({
   searchParams,
 }: {
-  searchParams: Promise<{ preview?: string; done?: string }>;
+  searchParams: Promise<{ preview?: string; done?: string; edit?: string; reuse?: string; write?: string }>;
 }) {
   const user = await getFreshAuthenticatedUser();
   if (!user) redirect("/login");
   if (!user.email_confirmed_at || !(await isPublisher(user.id))) notFound();
-  const { preview, done } = await searchParams;
+  const { preview, done, edit, reuse, write } = await searchParams;
+  const selected = edit || preview;
+  const composing = !!(edit || reuse || write);
   const db = getSupabaseAdmin();
   const { data: rows, error } = await db
     .from("newsletter_issues")
-    .select("id,title,is_published,published_at,created_at")
+    .select("id,title,is_published,published_at,created_at,slug,image_path")
     .eq("source", "admin")
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw Error("Publishing desk unavailable");
-  const { data: item, error: failure } = preview
+  const { data: item, error: failure } = selected
     ? await db
         .from("newsletter_issues")
         .select(
-          "id,title,excerpt,is_published,published_at,image_path,content_html,block_path,block_alt,updated_at",
+          "id,slug,title,excerpt,is_published,published_at,image_path,content_html,block_path,block_alt,updated_at",
         )
         .eq("source", "admin")
-        .eq("id", preview)
+        .eq("id", selected)
         .maybeSingle()
     : { data: null, error: null };
-  if (preview && (!item || failure)) notFound();
+  if (selected && (!item || failure || (write && !edit))) notFound();
+  const template = reuse ? await getPublishedIssue(reuse) : null;
+  if (reuse && (!template?.contentHtml || selected)) notFound();
+  const { data: archive } =
+    !selected && !composing
+      ? await db
+          .from("newsletter_issues")
+          .select("slug,title,published_at")
+          .eq("source", "mailchimp")
+          .eq("is_published", true)
+          .lte("published_at", new Date().toISOString())
+          .order("published_at", { ascending: false })
+          .limit(5)
+      : { data: null };
+  const mode = edit ? "Edit newsletter" : reuse ? "Use template" : "New newsletter";
+  const recent = rows
+    .filter((row) => row.is_published && !row.image_path)
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
+  const daily = write === "daily";
   const messages: Record<string, string> = {
     published: "Newsletter published. Subscribers can read it now.",
     discard: "Draft discarded.",
@@ -58,11 +81,11 @@ export default async function Desk({
     <main className="desk">
       <header>
         <div className="shell">
-          <Link href="/admin" className="subscriber-brand">
+          <a href="/admin" className="subscriber-brand">
             <img src="/lotterysoup-logo.jpg" alt="LotterySoup" />
-          </Link>
+          </a>
           <strong>Publisher</strong>
-          <Link href="/account">Account</Link>
+          <a href="/account">Account</a>
           <form method="post" action="/auth/logout">
             <button>Log out</button>
           </form>
@@ -70,17 +93,52 @@ export default async function Desk({
       </header>
       <div className="shell deskBody">
         <p className="section-label">LotterySoup / Admin</p>
-        <h1>{item ? "Preview" : "Publishing desk"}</h1>
+        <h1>{composing ? mode : item ? "Preview" : "Publishing desk"}</h1>
         {done && Object.hasOwn(messages, done) && (
           <p role="status" className="notice">
             {messages[done]}
           </p>
         )}
-        {item ? (
+        {composing ? (
+          <NewsletterEditor
+            key={edit || reuse || write}
+            storageKey={["issue", user.id, edit || reuse || write].join(":")}
+            id={item?.id}
+            version={item?.updated_at}
+            published={!!item?.is_published}
+            title={item?.title ?? ""}
+            excerpt={item?.excerpt ?? ""}
+            imageIssue={!!item?.image_path}
+            hasBlock={!!item?.block_path}
+            blockAlt={item?.block_alt}
+            template={template?.title}
+            daily={daily}
+            html={
+              template?.contentHtml
+                ? templateBody(template.contentHtml)
+                : sanitizeMailchimpHtml(item?.content_html || "")
+            }
+          />
+        ) : item ? (
           <>
             <Link className="back" href="/admin">
               ← Back to publishing desk
             </Link>
+            <div className="deskActions">
+              <Link className="button" href={"/admin?edit=" + item.id}>
+                Edit newsletter
+              </Link>
+              {item.is_published && item.content_html && (
+                <Link className="button button-outline" href={"/admin?reuse=" + item.slug}>
+                  Use as template
+                </Link>
+              )}
+              {!item.is_published && (
+                <a className="back" href="#release">
+                  Jump to publishing
+                </a>
+              )}
+            </div>
             <section className="paper review">
               <p className="section-label">
                 {!item.is_published ? "Private draft" : "Published"} · Newsletter
@@ -103,15 +161,45 @@ export default async function Desk({
                 />
               )}
               {!item.is_published && (
-                <DraftControls id={item.id} version={item.updated_at} hasImage={!!item.block_path} />
+                <div id="release">
+                  <DraftControls id={item.id} version={item.updated_at} hasImage={!!item.block_path} />
+                </div>
               )}
             </section>
           </>
         ) : (
           <div className="deskGrid">
-            <Composer />
+            <div className="deskStack">
+              <section className="paper startIssue">
+                <p className="section-label">Newsletter editor</p>
+                <h2>Start today’s issue</h2>
+                <p>Write, add a photo and check the mobile preview before publishing.</p>
+                <Link href="/admin?write=blank" className="button">
+                  Write newsletter
+                </Link>
+                <Link href="/admin?write=daily" className="button button-outline">
+                  Use daily layout
+                </Link>
+                {recent && (
+                  <Link className="back" href={"/admin?reuse=" + recent.slug}>
+                    Reuse latest issue →
+                  </Link>
+                )}
+                {archive?.length ? (
+                  <details>
+                    <summary>Earlier newsletter templates</summary>
+                    {archive.map((row) => (
+                      <Link className="back" key={row.slug} href={"/admin?reuse=" + row.slug}>
+                        {row.title}
+                      </Link>
+                    ))}
+                  </details>
+                ) : null}
+              </section>
+              <Composer />
+            </div>
             <section className="paper ledger">
-              <h2>Recent uploads</h2>
+              <h2>Recent issues</h2>
               <small>All times Eastern</small>
               {!rows.length && (
                 <p>

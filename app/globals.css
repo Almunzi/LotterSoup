@@ -592,3 +592,13 @@ img { display: block; max-width: 100%; }
 .subscriber-hero-grid > div:only-child { max-width: 780px; }
 .subscriber-hero-grid > div:only-child > p:not(.subscriber-eyebrow) { margin-inline: auto; }
 .subscriber-hero-grid > div:only-child .subscriber-hero-actions { justify-content: center; }
+
+/* Shared by the writing surface, publisher previews and subscriber reader. */
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]){font-size:17px;line-height:1.6;overflow-wrap:anywhere}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) :is(h2,h3){margin:1.1em 0 .35em;line-height:1.15;color:var(--navy);font-size:clamp(25px,6cqi,34px)}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) h3{font-size:23px}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) p{margin:.65em 0}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) li p{margin:.2em 0}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) blockquote{border-left:4px solid #ffca28;background:#f2f6fb;color:#001c52;padding:10px 16px;margin:18px 0}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) hr{border:0;border-top:2px solid var(--line);margin:24px 0}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) > :first-child{margin-top:0}

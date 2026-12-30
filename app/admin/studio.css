@@ -209,3 +209,207 @@
     gap: 12px;
   }
 }
+
+.deskStack,
+.startIssue {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.startIssue p,
+.startIssue h2 {
+  margin: 0;
+}
+.startIssue .back,
+.startIssue summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.startIssue summary {
+  display: list-item;
+  padding-top: 10px;
+}
+.desk .back {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: var(--navy);
+  min-height: 44px;
+  padding: 6px 0;
+}
+.writing {
+  max-width: 880px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.writing fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.writerTop,
+.bodyLabel,
+.writerActions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.writerTop strong {
+  color: #065945;
+  background: #e4fbf2;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.writing fieldset > label:first-child {
+  margin-top: 0;
+}
+.writing label > small {
+  font-weight: 500;
+  margin-left: 6px;
+}
+.writing input[name="title"] {
+  font-size: clamp(18px, 3vw, 26px);
+  font-weight: 700;
+}
+.bodyFrame,
+.imported {
+  border: 1px solid #a4b4cb;
+  border-radius: 4px;
+}
+.bodyFrame:focus-within,
+.imported:focus {
+  outline: 2px solid #2479b5;
+  outline-offset: 2px;
+}
+.formatBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  background: #f3f7fc;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.formatBar button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+}
+.formatBar button:hover {
+  background: white;
+  border-color: #8aa4c4;
+}
+.formatBar button[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+}
+.writing .tiptap,
+.writing .imported {
+  padding: 16px;
+  min-height: 260px;
+  caret-color: #0973cc;
+}
+.writing .tiptap {
+  outline: none;
+}
+.writing .imported {
+  margin-top: 10px;
+}
+.writing .proof {
+  max-height: 430px;
+  margin: 20px auto;
+  object-fit: contain;
+}
+.readerPreview .proof {
+  max-height: none;
+}
+.writerActions {
+  margin: 14px 0 0;
+}
+.writerActions .button {
+  flex: 1 1 180px;
+}
+.recovery {
+  margin-bottom: 20px;
+}
+.recovery .back {
+  margin-left: 16px;
+}
+.readerPreview {
+  width: min(94vw, 920px);
+  max-height: 90dvh;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.readerPreview::backdrop {
+  background: #00183799;
+}
+.readerPreview .phone {
+  max-width: 340px;
+}
+.readerPreview .writerTop {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .writing .paper {
+    padding: 14px;
+  }
+  .formatBar {
+    gap: 1px;
+    padding: 3px;
+  }
+  .formatBar button {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .writing .tiptap {
+    padding: 12px;
+  }
+  .deskActions {
+    gap: 10px;
+  }
+  .deskActions .button {
+    width: 100%;
+  }
+}
+
+.writing .tiptap > p:only-child:has(> br:only-child)::before {
+  content: "Start writing your newsletter…";
+  color: #66738a;
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+.writing .tiptap :is(p, h2, h3, li) {
+  scroll-margin-top: 160px;
+}
+@media (max-height: 540px) {
+  .formatBar {
+    position: static;
+  }
+}

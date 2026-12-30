@@ -13,7 +13,8 @@ export async function prepareFile(file: File, imageOnly: boolean) {
     if (input.length > 500000) throw new UploadError("HTML newsletters must be under 500 KB.");
     const html = sanitizeMailchimpHtml(input.toString("utf8")).trim();
     const images = html.match(/<img\b[^>]*>/gi) || [];
-    if (!plainTextFromHtml(html) && !images.length) throw new UploadError("No readable content found.");
+    if (!plainTextFromHtml(html).replace(/[\s\u200B-\u200D\uFEFF]|&nbsp;/gi, "") && !images.length)
+      throw new UploadError("No readable content found.");
     if (images.some((tag) => !/\ssrc="https:\/\//i.test(tag)))
       throw new UploadError("Use full HTTPS image links or upload a newsletter image.");
     if (/\*\|[^|]*\|\*/.test(html)) throw new UploadError("Remove email merge tags before uploading.");
@@ -35,4 +36,9 @@ export async function prepareFile(file: File, imageOnly: boolean) {
   } catch {
     throw new UploadError("Couldn’t read this image. Choose a smaller JPG, PNG or WebP.");
   }
+}
+
+export function templateBody(value: string) {
+  // These two conditional markers can remain in legacy Mailchimp archives.
+  return sanitizeMailchimpHtml(value.replace(/\*\|(?:IFNOT:ARCHIVE_PAGE|END:IF)\|\*/gi, ""), true);
 }

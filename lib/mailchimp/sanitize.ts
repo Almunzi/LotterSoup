@@ -5,16 +5,17 @@ import sanitizeHtml from "sanitize-html";
 const color = [/^#[0-9a-f]{3,8}$/i, /^rgba?\([0-9.,\s%]+\)$/i, /^[a-z]+$/i];
 const length = [/^(?:auto|0|[0-9.]+(?:px|em|rem|%|pt))$/i];
 
-export function sanitizeMailchimpHtml(value: string) {
+export function sanitizeMailchimpHtml(value: string, omitImages = false) {
   return sanitizeHtml(value, {
     allowedTags: [
       "a", "abbr", "article", "b", "blockquote", "br", "caption", "center", "code", "col", "colgroup",
       "div", "em", "figure", "figcaption", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header",
-      "hr", "i", "img", "li", "main", "ol", "p", "pre", "section", "small", "span", "strong", "sub",
+      "hr", "i", ...(omitImages ? [] : ["img"]), "li", "main", "ol", "p", "pre", "section", "small", "span", "strong", "sub",
       "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "u", "ul",
     ],
     allowedAttributes: {
       "*": ["style", "title"],
+      section: [{ name: "data-edition", values: ["rich"] }],
       a: ["href", "name", "target", "rel", "style", "title"],
       img: ["src", "alt", "width", "height", "style", "title"],
       table: ["align", "border", "cellpadding", "cellspacing", "role", "style", "width"],
