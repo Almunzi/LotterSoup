@@ -21,6 +21,7 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
 
     const capturePrompt = (event: Event) => {
       event.preventDefault();
+      setShowHelp(false);
       setInstallPrompt(event as InstallPromptEvent);
     };
     const markInstalled = () => setInstalled(true);
@@ -45,16 +46,19 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
       await installPrompt.prompt();
       const result = await installPrompt.userChoice;
       if (result.outcome === "accepted") setInstalled(true);
-      setInstallPrompt(null);
+    } catch {
+      setShowHelp(true);
     } finally {
+      setInstallPrompt(null);
       setInstalling(false);
     }
   }
 
   return <div className={`install-wrap${compact ? " compact" : ""}`}>
-    <button className={compact ? "subscriber-install" : "button button-yellow"} type="button" onClick={install} disabled={installing} aria-busy={installing}>
+    <button className={compact ? "subscriber-install" : "button button-yellow"} type="button" onClick={install} disabled={installing} aria-busy={installing}
+      aria-label={installing ? "Installing…" : "Install app"} aria-expanded={installPrompt ? undefined : showHelp}>
       {installing ? <><span className="button-spinner" aria-hidden="true" /><span>Installing…</span></> : <><Download /> <span>Install app</span></>}
     </button>
-    {showHelp && <p className="install-help">On iPhone, tap Share then Add to Home Screen. On desktop or Android, open the browser menu and choose Install app.</p>}
+    {showHelp && <p role="status" className="install-help">On iPhone, tap Share then Add to Home Screen. On desktop or Android, open the browser menu and choose Install app.</p>}
   </div>;
 }
