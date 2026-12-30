@@ -1,3 +1,4 @@
+import { isPublisher } from "../../../admin/server";
 import { NextResponse } from "next/server";
 import { linkCheckoutToUser, linkCustomersForUser } from "../../../lib/auth/link-subscription";
 import { isValidEmail, normalizeEmail } from "../../../lib/auth/validation";
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
       return loginRedirect(request, "verification", sessionId);
     }
 
+    if (!sessionId && await isPublisher(data.user.id)) return NextResponse.redirect(new URL("/admin",request.url),303);
     try {
       if (sessionId) await linkCheckoutToUser(sessionId, data.user);
       else await linkCustomersForUser(data.user);

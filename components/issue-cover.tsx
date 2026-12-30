@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { NewsletterIssue } from "../lib/content/issues";
+import { formatIssueDate, type NewsletterIssue } from "../lib/content/issues";
 
 type IssueCoverProps = {
   issue: NewsletterIssue;
@@ -28,11 +28,9 @@ export function IssueCover({ issue, sizes, priority = false }: IssueCoverProps) 
     />;
   }
 
-  const date = new Date(issue.publishedAt);
-  const month = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
   return <div className="issue-date-cover" aria-hidden="true">
-    <strong>{month}</strong>
-    <span>{date.getUTCDate()}</span>
-    <small>{date.getUTCFullYear()}</small>
+    <strong>{formatIssueDate(issue, { month: "short" })}</strong>
+    <span>{formatIssueDate(issue, { day: "numeric" })}</span>
+    <small>{formatIssueDate(issue, { year: "numeric" })}</small>
   </div>;
 }

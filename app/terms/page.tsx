@@ -2,7 +2,7 @@ import { LegalPage } from "../../components/legal-page";
 import { createPublicPageMetadata } from "../../lib/seo";
 export const metadata = createPublicPageMetadata({
   title: "Terms of Service",
-  description: "Review the terms governing The LotterySoup website, weekly newsletter, account, and paid subscription services.",
+  description: "Review the terms governing The LotterySoup website, daily newsletter, account, and paid subscription services.",
   path: "/terms",
 });
 export default function Page(){return <LegalPage eyebrow="Using our service" title="Terms of Service" intro="These terms govern access to The LotterySoup website, newsletter, and subscriber services." sections={[

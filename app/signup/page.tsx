@@ -36,7 +36,7 @@ export default async function SignupPage({ searchParams }: PageProps) {
 
   return <AuthShell eyebrow="Finish setting up" title="Create your account." copy="Use the subscribed email below. Your account will be securely linked to the completed Stripe subscription and opened immediately.">
     {error && <AuthMessage tone="error">{errors[error] || "We could not create the account."}</AuthMessage>}
-    <div className="auth-plan-summary"><span>Subscription</span><strong>{plan.name} · {plan.price} {plan.period}</strong></div>
+    <div className="auth-plan-summary"><span>Subscription</span><strong>{plan.name}</strong></div>
     <PendingForm className="auth-form" action="/auth/signup" method="post">
       <input type="hidden" name="session_id" value={sessionId} />
       <label htmlFor="name">Full name</label>

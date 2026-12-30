@@ -1,0 +1,211 @@
+.desk {
+  min-height: 100dvh;
+  background: #f2f6fa;
+  color: var(--navy);
+  padding-bottom: 64px;
+}
+.desk header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.desk header .shell,
+.deskActions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.desk header .shell {
+  min-height: 76px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.desk header strong {
+  margin-right: auto;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.desk header button {
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: none;
+  min-height: 44px;
+}
+.deskBody {
+  padding-top: 44px;
+}
+.desk h1 {
+  font-size: clamp(40px, 6vw, 66px);
+  line-height: 1;
+  text-transform: uppercase;
+  font-weight: 900;
+  margin: 6px 0 30px;
+}
+.desk h2 {
+  font-size: 30px;
+  margin: 0 0 6px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.deskGrid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.paper {
+  background: white;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--blue);
+  padding: clamp(20px, 3vw, 34px);
+  min-width: 0;
+}
+.desk small,
+.ledger p {
+  color: #526482;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.desk label {
+  display: block;
+  font-weight: 700;
+  margin: 20px 0;
+}
+.desk input:not([type="hidden"]),
+.desk textarea {
+  display: block;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 500;
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid #a4b4cb;
+  padding: 12px;
+  border-radius: 3px;
+}
+.desk .drop {
+  position: relative;
+  padding: 28px 8px;
+  text-align: center;
+  border: 2px dashed #91acc9;
+  background: #f7fbff;
+  overflow-wrap: anywhere;
+}
+.desk .drop:focus-within {
+  outline: 3px solid var(--blue);
+}
+.drop input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.drop small,
+.desk .button + small {
+  display: block;
+  margin-top: 6px;
+}
+.desk .button + small {
+  text-align: center;
+  margin-top: 12px;
+}
+.desk form .button {
+  width: 100%;
+}
+.desk [role="alert"] {
+  color: #b5001a;
+  font-weight: bold;
+}
+.ledger {
+  border-top-color: var(--yellow);
+}
+.ledger a {
+  display: grid;
+  gap: 5px;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  overflow-wrap: anywhere;
+}
+.ledger a:hover b,
+.back {
+  text-decoration: underline;
+}
+.ledger span {
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.ledger .live {
+  color: #007551;
+}
+
+.ledger .draft {
+  color: #56627c;
+}
+.review {
+  margin: 20px auto;
+  max-width: 830px;
+  overflow-wrap: anywhere;
+}
+.review .proof {
+  margin: 22px auto;
+  width: 100%;
+  height: auto;
+}
+.imageBlock {
+  margin: 24px 0;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+}
+.imageBlock h3 {
+  margin: 0;
+  font-size: 22px;
+}
+.imageBlock .back {
+  background: none;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  color: var(--navy);
+  min-height: 44px;
+}
+.desk button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.deskActions {
+  margin-top: 20px;
+}
+.notice {
+  padding: 16px;
+  border-left: 4px solid;
+  background: #e2fff1;
+  border-color: var(--green);
+}
+@media (max-width: 760px) {
+  .deskGrid {
+    grid-template-columns: 1fr;
+  }
+  .desk header strong {
+    display: none;
+  }
+  .desk header .subscriber-brand {
+    margin-right: auto;
+  }
+  .deskBody {
+    padding-top: 26px;
+  }
+  .desk .shell {
+    width: calc(100% - 28px);
+  }
+  .desk header .shell {
+    gap: 12px;
+  }
+}

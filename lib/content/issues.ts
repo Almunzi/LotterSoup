@@ -8,25 +8,14 @@ export type NewsletterIssue = {
   title: string;
   excerpt: string;
   imagePath: string | null;
+  blockPath?: string | null;
+  blockAlt?: string | null;
   imageWidth: number;
   imageHeight: number;
   contentHtml: string | null;
   thumbnailUrl: string | null;
-  source: "local" | "mailchimp";
+  source: "local" | "mailchimp" | "admin";
   publishedAt: string;
-};
-
-const bundledIssue: NewsletterIssue = {
-  slug: "weekly-lottery-update",
-  title: "Your Weekly Lottery Update",
-  excerpt: "Powerball, Mega Millions, number trends, lottery news, and the weekly AI number generator.",
-  imagePath: "/weekly-newsletter.png",
-  imageWidth: 1080,
-  imageHeight: 2410,
-  contentHtml: null,
-  thumbnailUrl: "/newsletter-header.png",
-  source: "local",
-  publishedAt: "2026-09-21T00:00:00.000Z",
 };
 
 type IssueRow = {
@@ -34,6 +23,8 @@ type IssueRow = {
   title: string;
   excerpt: string;
   image_path: string | null;
+  block_path: string | null;
+  block_alt: string | null;
   image_width: number;
   image_height: number;
   content_html: string | null;
@@ -71,50 +62,56 @@ function toIssue(row: IssueRow): NewsletterIssue {
     title: row.title,
     excerpt: row.source === "mailchimp" ? readerExcerpt(row.excerpt) : row.excerpt,
     imagePath: row.image_path?.startsWith("/") ? row.image_path : null,
+    blockPath: row.block_path,
+    blockAlt: row.block_alt,
     imageWidth: row.image_width,
     imageHeight: row.image_height,
-    contentHtml: row.content_html ? readerHtml(row.content_html, row.published_at) : null,
+    contentHtml: row.content_html ? (row.source === "admin" ? sanitizeMailchimpHtml(row.content_html) : readerHtml(row.content_html, row.published_at)) : null,
     thumbnailUrl: row.thumbnail_url?.startsWith("https://") ? row.thumbnail_url : null,
-    source: row.source === "mailchimp" ? "mailchimp" : "local",
+    source: row.source === "admin" ? "admin" : row.source === "mailchimp" ? "mailchimp" : "local",
     publishedAt: row.published_at,
   };
 }
 
-export async function getPublishedIssues() {
-  try {
-    const { data, error } = await getSupabaseAdmin()
-      .from("newsletter_issues")
-      .select("slug, title, excerpt, image_path, image_width, image_height, content_html, thumbnail_url, source, published_at")
-      .eq("is_published", true)
-      .order("published_at", { ascending: false });
+function publishedIssues() {
+  return getSupabaseAdmin()
+    .from("newsletter_issues")
+    .select("slug, title, excerpt, block_path, block_alt, image_path, image_width, image_height, content_html, thumbnail_url, source, published_at")
+    .eq("is_published", true)
+    .lte("published_at", new Date().toISOString())
+    .order("published_at", { ascending: false })
+    .order("slug");
+}
 
-    if (error) throw new Error(error.message);
-    if (!data?.length) return [bundledIssue];
-    // Campaign IDs change on resends. Keep the newest copy of each day's
-    // rendered edition, including its images and links in the comparison.
-    const seen = new Set<string>();
-    return (data as IssueRow[]).map(toIssue).filter(issue => {
-      if (issue.source !== "mailchimp" || !issue.contentHtml) return true;
-      const key = issue.publishedAt.slice(0, 10) + issue.contentHtml;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  } catch (error) {
-    console.error("Unable to load newsletter archive; using bundled issue", error);
-    return [bundledIssue];
-  }
+export async function getPublishedIssues() {
+  const { data, error } = await publishedIssues();
+  if (error) throw new Error("Unable to load the newsletter archive", {cause:error});
+  // Only legacy campaigns have resend copies with different campaign IDs.
+  const seen = new Set<string>();
+  return (data as IssueRow[]).map(toIssue).filter(issue => {
+    if (issue.source !== "mailchimp" || !issue.contentHtml) return true;
+    const key = issue.publishedAt.slice(0, 10) + issue.contentHtml;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export async function getLatestIssue() {
-  return (await getPublishedIssues())[0];
+  const {data,error}=await publishedIssues().limit(1).maybeSingle();
+  if(error)throw new Error("Unable to load the latest issue",{cause:error});
+  return data ? toIssue(data) : null;
 }
 
 export async function getPublishedIssue(slug: string) {
-  return (await getPublishedIssues()).find((issue) => issue.slug === slug) || null;
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))return null;
+  const {data,error}=await publishedIssues().eq("slug",slug).maybeSingle();
+  if(error)throw new Error("Unable to load the requested issue",{cause:error});
+  return data ? toIssue(data) : null;
 }
 
-export function formatIssueDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })
-    .format(new Date(value));
+export function formatIssueDate(issue: NewsletterIssue, fields: Intl.DateTimeFormatOptions = {month:"long", day:"numeric", year:"numeric"}) {
+  // Previously published editions retain their original UTC issue dates.
+  return new Intl.DateTimeFormat("en-US", { ...fields, timeZone: issue.source==="admin" ? "America/New_York" : "UTC" })
+    .format(new Date(issue.publishedAt));
 }

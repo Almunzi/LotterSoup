@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const siteName = "The LotterySoup";
-export const siteDescription = "Weekly Powerball and Mega Millions results, number trends, lottery news, and a fun AI number generator in one easy update.";
+export const siteDescription = "Daily Powerball and Mega Millions results, number trends, lottery news, and a fun AI number generator in one easy update.";
 
 function resolveSiteUrl() {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "")
@@ -44,7 +44,7 @@ export function createPublicPageMetadata({ title, description, path }: PublicPag
         url: "/weekly-roundup-v3.png",
         width: 1672,
         height: 941,
-        alt: "The LotterySoup weekly lottery newsletter with number slips, charts, and lottery information",
+        alt: "The LotterySoup daily lottery newsletter with number slips, charts, and lottery information",
       }],
     },
     twitter: {

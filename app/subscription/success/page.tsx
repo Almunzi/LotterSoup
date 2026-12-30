@@ -29,6 +29,7 @@ export default async function SubscriptionSuccessPage({ searchParams }: PageProp
   const value = (await searchParams).session_id;
   const sessionId = Array.isArray(value) ? value[0] : value;
   let planId: BillingPlanId | null = null;
+  let actualPrice: string | null = null;
   let trialEnds: string | null = null;
   let confirmed = false;
   let linked = false;
@@ -42,7 +43,11 @@ export default async function SubscriptionSuccessPage({ searchParams }: PageProp
       const subscription = typeof session.subscription === "object"
         ? session.subscription as Stripe.Subscription
         : null;
-      const priceId = subscription?.items.data[0]?.price.id;
+      const price = subscription?.items.data[0]?.price;
+      const priceId = price?.id;
+      if (price?.currency === "usd" && price.unit_amount != null) {
+        actualPrice = new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"}).format(price.unit_amount/100);
+      }
 
       const metadataPlan = session.metadata?.plan_id;
       planId = isBillingPlanId(metadataPlan) ? metadataPlan : getPlanIdForStripePrice(priceId);
@@ -82,7 +87,7 @@ export default async function SubscriptionSuccessPage({ searchParams }: PageProp
         {confirmed ? <>
           <p>Your {plan?.name.toLowerCase() || "selected"} subscription is set up. Your first seven days are free{trialEnds ? ` through ${trialEnds}` : ""}.</p>
           <div className="status-details">
-            <div><span>Plan</span><strong>{plan ? `${plan.name} · ${plan.price} ${plan.period}` : "LotterySoup subscription"}</strong></div>
+            <div><span>Plan</span><strong>{plan ? actualPrice ? `${plan.name} · ${actualPrice} ${plan.period}` : plan.name : "LotterySoup subscription"}</strong></div>
             <div><span>Account</span><strong>{linked ? "Linked" : "Setup required"}</strong></div>
           </div>
           <div className="status-actions">
@@ -98,10 +103,10 @@ export default async function SubscriptionSuccessPage({ searchParams }: PageProp
             ) : (
               <a className="button" href={`/subscription/success?session_id=${encodeURIComponent(sessionId || "")}`}>Retry linking</a>
             )}
-            <PendingForm action="/api/stripe/portal" method="post">
+            {linked && <PendingForm action="/api/stripe/portal" method="post">
               <input type="hidden" name="session_id" value={sessionId} />
               <PendingSubmitButton className="button button-outline" pendingLabel="Opening Stripe…">Manage billing</PendingSubmitButton>
-            </PendingForm>
+            </PendingForm>}
           </div>
           {differentAccount && <p role="alert">You’re signed in with a different account. Switch accounts and use the email from checkout. You don’t need to pay again.</p>}
           {user && !differentAccount && !linked && <p role="alert">Your subscription is confirmed, but we couldn’t link your login. Retry linking without paying again.</p>}

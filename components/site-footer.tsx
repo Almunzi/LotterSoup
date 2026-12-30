@@ -10,7 +10,7 @@ export function SiteFooter() {
       <div className="shell footer-grid">
         <div className="footer-brand footer-panel footer-panel-brand">
           <Link href="/" aria-label="The LotterySoup home"><Image src="/lotterysoup-logo.jpg" width={1024} height={1024} alt="The LotterySoup" /></Link>
-          <p>Your weekly serving of lottery information, trends, and updates.</p>
+          <p>Your daily serving of lottery information, trends, and updates.</p>
         </div>
         <div className="footer-panel footer-panel-explore">
           <h3>Explore</h3>

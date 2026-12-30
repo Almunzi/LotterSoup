@@ -10,7 +10,7 @@ export function Pricing() {
       <div className="section-heading centered">
         <span className="eyebrow">Simple pricing</span>
         <h2>Start with <span className="text-red">7 days</span> <span className="text-blue">free.</span></h2>
-        <p>Choose the schedule that works for you. Every plan includes the same complete weekly update.</p>
+        <p>Choose the schedule that works for you. Every plan includes the same complete daily update.</p>
       </div>
       <div className="pricing-grid">
         {Object.values(billingPlans).map((plan) => <article className={`price-card price-${plan.tone}${"popular" in plan && plan.popular ? " popular" : ""}`} key={plan.name}>
@@ -20,7 +20,7 @@ export function Pricing() {
           <p>{plan.copy}</p>
           <ul>
             <li><Check />First 7 days free</li>
-            <li><Check />Complete weekly update</li>
+            <li><Check />Complete daily update</li>
             <li><Check />Cancel anytime</li>
           </ul>
           <PendingForm action="/api/stripe/checkout" method="post">

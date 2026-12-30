@@ -21,7 +21,7 @@ const barlowCondensed = Barlow_Condensed({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "The LotterySoup | Your Weekly Lottery Update",
+    default: "The LotterySoup | Your Daily Lottery Update",
     template: "%s | The LotterySoup",
   },
   description: siteDescription,
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   category: "Lottery news and information",
   keywords: [
     "lottery newsletter",
-    "weekly lottery update",
+    "daily lottery update",
     "Powerball results",
     "Mega Millions results",
     "lottery news",
@@ -84,7 +84,7 @@ export const metadata: Metadata = {
       : undefined,
   },
   openGraph: {
-    title: "The LotterySoup | Your Weekly Lottery Update",
+    title: "The LotterySoup | Your Daily Lottery Update",
     description: siteDescription,
     url: siteUrl,
     siteName,
@@ -93,13 +93,13 @@ export const metadata: Metadata = {
       url: "/weekly-roundup-v3.png",
       width: 1672,
       height: 941,
-      alt: "The LotterySoup weekly lottery newsletter with number slips, charts, and lottery information",
+      alt: "The LotterySoup daily lottery newsletter with number slips, charts, and lottery information",
     }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "The LotterySoup | Your Weekly Lottery Update",
+    title: "The LotterySoup | Your Daily Lottery Update",
     description: siteDescription,
     images: ["/weekly-roundup-v3.png"],
   },

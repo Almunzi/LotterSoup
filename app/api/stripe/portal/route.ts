@@ -1,3 +1,5 @@
+import { getFreshAuthenticatedUser } from "../../../../lib/auth/session";
+import { getSupabaseAdmin } from "../../../../lib/billing/supabase-admin";
 import { type NextRequest, NextResponse } from "next/server";
 import { isBillingPlanId } from "../../../../lib/billing/plans";
 import { getSiteUrl, getStripe, isTrustedFormOrigin } from "../../../../lib/billing/stripe";
@@ -18,11 +20,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const user = await getFreshAuthenticatedUser();
+    if (!user?.email_confirmed_at) return NextResponse.redirect(new URL("/login", request.url), 303);
     const stripe = getStripe();
     const checkoutSession = await stripe.checkout.sessions.retrieve(sessionId);
-    const customerId = typeof checkoutSession.customer === "string"
-      ? checkoutSession.customer
-      : checkoutSession.customer?.id;
+    const customerId =
+      typeof checkoutSession.customer === "string" ? checkoutSession.customer : checkoutSession.customer?.id;
 
     if (
       checkoutSession.status !== "complete" ||
@@ -32,6 +35,14 @@ export async function POST(request: NextRequest) {
     ) {
       return errorRedirect(request, "session");
     }
+
+    const { data: owner, error } = await getSupabaseAdmin()
+      .from("stripe_customers")
+      .select("user_id")
+      .eq("stripe_customer_id", customerId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error || owner?.user_id !== user.id) return errorRedirect(request, "session");
 
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: customerId,

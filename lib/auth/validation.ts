@@ -15,7 +15,7 @@ export function passwordError(password: string) {
 }
 
 export function safeInternalPath(value: string | null | undefined, fallback = "/app") {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return fallback;
+  if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\x00-\x1f\x7f]/.test(value)) return fallback;
   return value;
 }
 

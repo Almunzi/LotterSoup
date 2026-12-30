@@ -335,9 +335,6 @@ img { display: block; max-width: 100%; }
 .issue-date-cover strong { font-size: 17cqmin; letter-spacing: .08em; color: var(--yellow); }
 .issue-date-cover span { font-size: 46cqmin; line-height: .95; }
 .issue-date-cover small { font-size: 14cqmin; letter-spacing: .08em; color: #8ddcff; }
-.dashboard-cover:has(.issue-date-cover) { height: auto; aspect-ratio: 600 / 176; align-self: center; border: 0; box-shadow: 0 0 0 6px white; margin-block: 6px; }
-.dashboard-cover .issue-date-cover { background: url("/newsletter-header.png") center / contain no-repeat white; }
-.dashboard-cover .issue-date-cover > * { display: none; }
 .archive-item, .latest-issue-copy, .subscriber-hero-grid { overflow-wrap: anywhere; }
 .dashboard-section { padding-top: 70px; padding-bottom: 85px; }
 .dashboard-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 27px; }
@@ -584,3 +581,11 @@ img { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+.releaseAlerts{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px;background:white;border-left:5px solid var(--blue);margin:0 0 30px;color:var(--navy)}
+.releaseAlerts p{font-size:15px;line-height:1.45;margin:4px 0 0;color:#465979}
+.issue-reader > * + img { margin-top: 20px; }
+.subscriber-hero-grid:has(> div:only-child) { grid-template-columns: 1fr; justify-items: center; text-align: center; padding-block: clamp(48px, 8vw, 85px); min-height: 0; }
+.subscriber-hero-grid > div:only-child { max-width: 780px; }
+.subscriber-hero-grid > div:only-child > p:not(.subscriber-eyebrow) { margin-inline: auto; }
+.subscriber-hero-grid > div:only-child .subscriber-hero-actions { justify-content: center; }

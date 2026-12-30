@@ -5,7 +5,6 @@ import { isBillingPlanId } from "../billing/plans";
 import { getStripe } from "../billing/stripe";
 import { syncCompletedCheckout } from "../billing/sync";
 import { getSupabaseAdmin } from "../billing/supabase-admin";
-import { safeSyncMailchimpSubscriberForUserId } from "../mailchimp/subscribers";
 import { normalizeEmail } from "./validation";
 
 function customerId(value: string | { id: string } | null) {
@@ -89,7 +88,6 @@ export async function linkCheckoutToUser(sessionId: string, user: User) {
 
   await syncCompletedCheckout(session);
   await linkCustomer(stripeCustomerId, user);
-  await safeSyncMailchimpSubscriberForUserId(user.id);
 }
 
 export async function linkCustomersForUser(user: User) {
@@ -120,7 +118,6 @@ export async function linkCustomersForUser(user: User) {
     linked += 1;
   }
 
-  if (linked > 0) await safeSyncMailchimpSubscriberForUserId(user.id);
 
   return linked;
 }

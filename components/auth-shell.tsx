@@ -16,7 +16,7 @@ export function AuthShell({ eyebrow, title, copy, children }: AuthShellProps) {
       </Link>
       <div>
         <p className="auth-kicker">Members get the whole serving</p>
-        <h2>One weekly update. All your lottery information in one place.</h2>
+        <h2>One daily update. All your lottery information in one place.</h2>
       </div>
       <span>18+ only · Play responsibly</span>
     </section>

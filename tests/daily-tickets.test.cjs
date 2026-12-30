@@ -58,8 +58,8 @@ test("one fresh, exactly dated image only", () => {
   assert.throws(() => renderTickets(html, "https://example.com/upload.jpg"));
   assert.throws(() => renderTickets(html.replace(sample, photo), photo));
 });
-test("invalid credentials never start a job", async () => {
-  assert.equal((await POST(new Request("https://example.com", {method:"POST"}))).status, 401);
+test("retired delivery endpoint is gone", async () => {
+  assert.equal((await POST(new Request("https://example.com", {method:"POST"}))).status, 410);
 });
 
 async function simulate(t, opts = {}) {
@@ -154,52 +154,8 @@ test("daily mode suppresses legacy signup trigger, keeps access tag", async t =>
   assert.ok(tags.some(t=>t.name==="LotterySoup Access Active" && t.status==="active"));
 });
 
-test("one-use job token and preview mode come from the database", async t => {
-  const token = "12345678-1234-1234-1234-123456789abc";
-  const job = {delivery_day: day, preview: true, status: "queued", request_token:token};
-  t.mock.method(admin,"getSupabaseAdmin",()=>({
-    from(table) {
-      assert.equal(table,"daily_ticket_runs");
-      const filters = {};
-      let change;
-      return {
-        update(v) {change = v; return this},
-        eq(k,v) {filters[k]=v;return this},
-        gte(k,v) {assert.equal(k,"requested_at");assert.ok(Date.parse(v) < Date.now());return this},
-        select() {return this},
-        async maybeSingle() {
-          if (filters.request_token !== token || filters.status !== job.status) return {data:null};
-          Object.assign(job,change);
-          return {data:job};
-        },
-        async single() {
-          assert.equal(filters.request_token,token);
-          Object.assign(job,change);
-          return {data:job};
-        },
-      };
-    },
-    rpc(name) {
-      assert.equal(name,"daily_ticket_members");
-      return {order(){return this},range:async()=>({data:[{member_hash:"reader"}]})};
-    },
-  }));
-  t.mock.method(globalThis,"fetch",async (url,init)=>{
-    assert.ok(!init.method || init.method==="GET");
-    const path = new URL(url).pathname;
-    if (path.endsWith("/members")) return Response.json({members:[{id:"reader",status:"subscribed"}],total_items:1});
-    if (path.endsWith("/43808")) return Response.json({name:"LotterySoup Access Active",type:"static"});
-    if (path.endsWith("/content")) return Response.json({html});
-    if (path.endsWith("/files")) return Response.json({files:[]});
-    if (path.endsWith("/08ceba9f7f")) return Response.json(original);
-    throw Error("unexpected network call");
-  });
-  const submit=()=>POST(new Request("https://example.com",{
-    method:"POST", headers:{authorization:"Bearer "+token}, body:'{"preview":false}'
-  }));
-  const results=await Promise.all([submit(),submit()]);
-  assert.deepEqual(results.map(r=>r.status).sort(),[204,401]);
-  assert.equal(job.status,"checked");
-  assert.equal(job.recipient_count,1);
-  assert.equal(job.reason,"missing_or_ambiguous_photo");
+test("retired campaign sync is gone", async () => {
+  const sync = require("../app/api/mailchimp/sync/route.ts");
+  assert.equal(sync.GET().status, 410);
+  assert.equal(sync.POST().status, 410);
 });

@@ -4,7 +4,7 @@ export const billingPlans = {
   weekly: {
     id: "weekly",
     name: "Weekly",
-    price: "$1.34",
+    price: "$1",
     period: "/ week",
     copy: "Simple, flexible access billed weekly.",
     tone: "weekly",
@@ -13,7 +13,7 @@ export const billingPlans = {
   monthly: {
     id: "monthly",
     name: "Monthly",
-    price: "$5",
+    price: "$4",
     period: "/ month",
     copy: "One easy payment each month.",
     tone: "monthly",
@@ -34,7 +34,7 @@ export const billingPlans = {
 export type BillingPlanId = keyof typeof billingPlans;
 
 export function isBillingPlanId(value: unknown): value is BillingPlanId {
-  return typeof value === "string" && value in billingPlans;
+  return typeof value === "string" && Object.hasOwn(billingPlans,value);
 }
 
 export function getStripePriceId(planId: BillingPlanId) {

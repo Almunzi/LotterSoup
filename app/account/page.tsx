@@ -1,3 +1,4 @@
+import { isPublisher } from "../../admin/server";
 import Link from "next/link";
 import { CreditCard, Shield, User } from "../../components/icons";
 import { PendingForm, PendingSubmitButton } from "../../components/pending-form";
@@ -38,6 +39,7 @@ export default async function AccountPage({ searchParams }: PageProps) {
     <main className="subscriber-main account-page">
       <section className="account-hero"><div className="shell"><p className="subscriber-eyebrow">Subscriber settings</p><h1>Your account</h1><p>Review your login details, subscription status, and Stripe billing settings.</p></div></section>
       <section className="shell account-content">
+        {await isPublisher(user.id) && <p><Link className="button" href="/admin">Publishing desk →</Link></p>}
         {reason === "subscription" && <div className="account-alert warning">Your account is signed in, but an active or trialing Stripe subscription is required to open subscriber issues.</div>}
         {reason === "active" && <div className="account-alert success">This account already has subscriber access, so no additional subscription was created.</div>}
         {error && <div className="account-alert error">We could not open billing management. Please try again or contact team@lotterysoup.com.</div>}
@@ -54,7 +56,7 @@ export default async function AccountPage({ searchParams }: PageProps) {
             <div className="account-card-title"><Shield /><div><span>Access</span><h2>Subscription</h2></div></div>
             <dl>
               <div><dt>Status</dt><dd><span className={`account-status status-${account.status}`}>{readableStatus(account.status, account.cancelAtPeriodEnd)}</span></dd></div>
-              <div><dt>Plan</dt><dd>{plan ? `${plan.name} · ${plan.price} ${plan.period}` : "Not available"}</dd></div>
+              <div><dt>Plan</dt><dd>{plan?.name ?? "Not available"}</dd></div>
               <div><dt>{account.trialEnd ? "Trial ends" : "Current period ends"}</dt><dd>{formatDate(account.trialEnd || account.periodEnd)}</dd></div>
               <div><dt>Latest payment</dt><dd>{account.lastPaymentStatus ? account.lastPaymentStatus.charAt(0).toUpperCase() + account.lastPaymentStatus.slice(1) : "No completed invoice yet"}</dd></div>
             </dl>

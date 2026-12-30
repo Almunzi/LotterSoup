@@ -7,16 +7,42 @@ if (!secretKey) {
   throw new Error("Add STRIPE_SECRET_KEY to .env.local before running this setup.");
 }
 
+const stripeMode = /^(sk|rk)_live_/.test(secretKey) ? "live" : "test";
+
+if (stripeMode === "live") {
+  const productionUrl = new URL(siteUrl);
+  if (productionUrl.protocol !== "https:" || ["localhost", "127.0.0.1"].includes(productionUrl.hostname)) {
+    throw new Error("Live Stripe setup requires NEXT_PUBLIC_SITE_URL to be the HTTPS production origin.");
+  }
+}
+
 const stripe = new Stripe(secretKey, {
   appInfo: { name: "LotterySoup Setup", version: "1.0.0" },
 });
+
+const webhookUrl = `${siteUrl}/api/stripe/webhook`;
+const webhookEvents = [
+  "checkout.session.completed",
+  "checkout.session.expired",
+  "customer.updated",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "customer.subscription.paused",
+  "customer.subscription.resumed",
+  "customer.subscription.trial_will_end",
+  "invoice.paid",
+  "invoice.payment_failed",
+  "invoice.payment_action_required",
+  "invoice.marked_uncollectible",
+];
 
 // Stripe Managed Payments requires an eligible product tax code. LotterySoup is
 // a recurring, view-only digital periodical, so this is the closest supported
 // category. Confirm the final classification with the business's tax adviser.
 const productDefinition = {
   name: "LotterySoup Membership",
-  description: "Weekly Powerball and Mega Millions results, trends, news, and subscriber updates.",
+  description: "Daily Powerball and Mega Millions results, trends, news, and subscriber updates.",
   tax_code: "txcd_10303002",
   metadata: { application: "lotterysoup" },
 };
@@ -61,43 +87,30 @@ for (const desired of desiredPrices) {
   priceOutput[desired.env] = price.id;
 }
 
-const portalFeatures = {
-  customer_update: { enabled: true, allowed_updates: ["email", "name"] },
-  invoice_history: { enabled: true },
-  payment_method_update: { enabled: true },
-  subscription_cancel: {
-    enabled: true,
-    mode: "at_period_end",
-    proration_behavior: "none",
-    cancellation_reason: {
-      enabled: true,
-      options: ["too_expensive", "missing_features", "switched_service", "unused", "other"],
-    },
-  },
-};
-
-const configurations = await stripe.billingPortal.configurations.list({ limit: 100 });
-let portal = configurations.data.find((item) => item.metadata.application === "lotterysoup");
-
-const portalParams = {
-  business_profile: {
-    headline: "Manage your LotterySoup subscription",
-    privacy_policy_url: `${siteUrl}/privacy`,
-    terms_of_service_url: `${siteUrl}/terms`,
-  },
-  default_return_url: `${siteUrl}/`,
-  features: portalFeatures,
-  login_page: { enabled: true },
+const webhookEndpoints = await stripe.webhookEndpoints.list({ limit: 100 });
+let webhook = webhookEndpoints.data.find((item) =>
+  item.metadata.application === "lotterysoup" || item.url === webhookUrl,
+);
+let webhookSecret = null;
+const webhookParams = {
+  url: webhookUrl,
+  description: "LotterySoup production billing synchronization",
+  enabled_events: webhookEvents,
   metadata: { application: "lotterysoup" },
-  name: "LotterySoup customer portal",
 };
 
-portal = portal
-  ? await stripe.billingPortal.configurations.update(portal.id, portalParams)
-  : await stripe.billingPortal.configurations.create(portalParams);
+if (webhook) {
+  webhook = await stripe.webhookEndpoints.update(webhook.id, webhookParams);
+} else {
+  webhook = await stripe.webhookEndpoints.create(webhookParams);
+  webhookSecret = webhook.secret;
+}
 
-const stripeMode = secretKey.startsWith("sk_live_") ? "live" : "test";
 console.log(`Stripe ${stripeMode} configuration is ready. Add these values to .env.local and Vercel:\n`);
 for (const [key, value] of Object.entries(priceOutput)) console.log(`${key}=${value}`);
-console.log(`STRIPE_PORTAL_CONFIGURATION_ID=${portal.id}`);
-console.log(`STRIPE_CUSTOMER_PORTAL_URL=${portal.login_page.url}`);
+console.log(`# Webhook endpoint: ${webhook.id}`);
+if (webhookSecret) {
+  console.log(`STRIPE_WEBHOOK_SECRET=${webhookSecret}`);
+} else {
+  console.log("# Existing webhook reused. Reveal its signing secret in Stripe Workbench, then set STRIPE_WEBHOOK_SECRET.");
+}

@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/app",
     name: "The LotterySoup",
     short_name: "LotterySoup",
-    description: "Your weekly LotterySoup subscriber update.",
+    description: "Your daily LotterySoup subscriber update.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

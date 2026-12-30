@@ -20,10 +20,11 @@ export default async function ArchivePage() {
       <div className="archive-list">
         {issues.map((issue, index) => <article className="archive-item" key={issue.slug}>
           <div className="archive-thumb"><IssueCover issue={issue} sizes="180px" /></div>
-          <div>{index === 0 && <span className="archive-current">Latest issue</span>}<small>{formatIssueDate(issue.publishedAt)}</small><h3>{issue.title}</h3><p>{issue.excerpt}</p><Link href={index === 0 ? "/app/issues/latest" : `/app/issues/${issue.slug}`}>Read issue <ArrowRight /></Link></div>
+          <div>{index === 0 && <span className="archive-current">Latest issue</span>}<small>{formatIssueDate(issue)}</small><h3>{issue.title}</h3><p>{issue.excerpt}</p><Link href={`/app/issues/${issue.slug}`}>Read issue <ArrowRight /></Link></div>
         </article>)}
       </div>
-      {issues.length === 1 && <div className="archive-empty"><Archive /><div><strong>More editions will appear here.</strong><p>Sent Mailchimp newsletters will be added automatically after the archive sync is enabled.</p></div></div>}
+      {!issues.length && <div className="archive-empty"><Archive /><div><strong>No issues published yet.</strong><p>Your first newsletter will appear here when it’s ready.</p></div></div>}
+      {issues.length === 1 && <div className="archive-empty"><Archive /><div><strong>More editions will appear here.</strong><p>New issues appear here as soon as they are published.</p></div></div>}
     </section>
   </main>;
 }

@@ -1,3 +1,4 @@
+import { billingPlans } from "../lib/billing/plans";
 import Image from "next/image";
 import { ArrowRight, Check } from "../components/icons";
 import { Pricing } from "../components/pricing";
@@ -6,7 +7,7 @@ import { SiteHeader } from "../components/site-header";
 import { createPublicPageMetadata, siteDescription, siteName, siteUrl } from "../lib/seo";
 
 export const metadata = createPublicPageMetadata({
-  title: "Weekly Powerball & Mega Millions Update",
+  title: "Daily Powerball & Mega Millions Update",
   description: siteDescription,
   path: "/",
 });
@@ -34,15 +35,14 @@ const jsonLd = {
     {
       "@type": "Service",
       "@id": `${siteUrl}/#newsletter`,
-      name: "The LotterySoup Weekly Lottery Update",
+      name: "The LotterySoup Daily Lottery Update",
       description: siteDescription,
       provider: { "@id": `${siteUrl}/#organization` },
       areaServed: "US",
-      offers: [
-        { "@type": "Offer", name: "Weekly subscription", price: "1.00", priceCurrency: "USD" },
-        { "@type": "Offer", name: "Monthly subscription", price: "4.00", priceCurrency: "USD" },
-        { "@type": "Offer", name: "Annual subscription", price: "50.00", priceCurrency: "USD" },
-      ],
+      offers: Object.values(billingPlans).map((plan) => ({
+        "@type": "Offer", name: plan.name + " subscription",
+        price: plan.price.slice(1), priceCurrency: "USD",
+      })),
     },
   ],
 };
@@ -69,8 +69,8 @@ export default function Home() {
           <div className="shell hero-grid">
             <div className="hero-copy">
               <p className="kicker">HOT NUMBERS. COLD NUMBERS.</p>
-              <h1><span className="headline-white">Your</span> <span className="headline-yellow">weekly</span><br /><span className="headline-cyan">lottery</span><br /><span className="headline-red">update.</span></h1>
-              <p className="hero-lead">Powerball and Mega Millions results, number trends, lottery news, and a fun AI number generator—all together in one weekly update.</p>
+              <h1><span className="headline-white">Your</span> <span className="headline-yellow">daily</span><br /><span className="headline-cyan">lottery</span><br /><span className="headline-red">update.</span></h1>
+              <p className="hero-lead">Powerball and Mega Millions results, number trends, lottery news, and a fun AI number generator—all together in one daily update.</p>
               <div className="hero-actions">
                 <a className="button button-yellow" href="#pricing">Start 7 days free <ArrowRight /></a>
                 <a className="plain-link" href="#how-it-works">See how it works</a>
@@ -91,7 +91,7 @@ export default function Home() {
           <div className="shell narrow-heading">
             <p className="section-label">Learn how it works</p>
             <h2>A short <span className="text-blue">introduction</span> to <span className="text-purple">LotterySoup.</span></h2>
-            <p>Watch the explainer video to see what subscribers receive each week.</p>
+            <p>Watch the explainer video to see what subscribers receive.</p>
           </div>
           <div className="shell how-media-grid">
             <div className="video-frame">
@@ -107,7 +107,7 @@ export default function Home() {
           <div className="shell narrow-heading">
             <p className="section-label">What’s inside</p>
             <h2>The <span className="text-red">information</span> subscribers <span className="text-blue">asked for.</span></h2>
-            <p>Each weekly issue follows the clear, colorful format from the original Mailchimp newsletter.</p>
+            <p>Read each edition in your subscriber app, with past issues in your archive.</p>
           </div>
           <div className="shell feature-grid">
             {sections.map((item) => (
@@ -121,12 +121,12 @@ export default function Home() {
 
         <section className="section sample-section">
           <div className="shell sample-grid">
-            <div className="sample-image"><Image src="/weekly-roundup-v3.png" width={1672} height={941} sizes="(max-width: 760px) 92vw, 520px" alt="Illustration of a weekly lottery news roundup with tickets, number slips, and printed charts" /></div>
+            <div className="sample-image"><Image src="/weekly-roundup-v3.png" width={1672} height={941} sizes="(max-width: 760px) 92vw, 520px" alt="Illustration of a daily lottery news roundup with tickets, number slips, and printed charts" /></div>
             <div className="sample-copy">
               <p className="section-label">Easy to scan</p>
-              <h2>One straightforward <span className="text-purple">weekly read.</span></h2>
-              <p>LotterySoup organizes the week’s information into short sections, so subscribers can find the parts they care about without searching several sites.</p>
-              <ul><li><Check />Works on phone, tablet, and desktop</li><li><Check />Sent as a weekly email update</li><li><Check />Official results should always be verified</li></ul>
+              <h2>One straightforward <span className="text-purple">daily read.</span></h2>
+              <p>LotterySoup organizes the day’s information into short sections, so subscribers can find the parts they care about without searching several sites.</p>
+              <ul><li><Check />Works on phone, tablet, and desktop</li><li><Check />Optional alerts for new issues</li><li><Check />Official results should always be verified</li></ul>
             </div>
           </div>
         </section>
