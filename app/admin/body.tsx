@@ -1,41 +1,65 @@
 "use client";
-import { memo, useState } from "react";
+import { memo, useState, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import TextAlign from "@tiptap/extension-text-align";
+import { format, blockStyle, extensions, paragraphState, changeStyle, clearFormatting } from "./formatting";
 
 const prefix = '<section data-edition="rich">';
 const starter =
   "<h2>Today’s highlights</h2><p></p><h2>Powerball</h2><p></p><h2>Mega Millions</h2><p></p><hr><h2>Community news</h2><p></p>";
 
 type Props = { initial: string; daily: boolean; onChange: (html: string, init?: boolean) => void };
+
+function icon(path: string) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="21"
+      height="21"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.9"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
 function Toolbar({ editor: e }: { editor: Editor }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState("");
-  const chain = () => e.chain().focus();
+  const current = e.getAttributes("link").href || "";
+  const { empty } = e.state.selection;
+  const { style, isCentered } = paragraphState(e);
   function link() {
     setProblem("");
-    const current = e.getAttributes("link").href || "";
-    const value = window
-      .prompt("Enter an HTTPS link. Leave blank to remove it.", current || "https://")
-      ?.trim();
-    if (value === undefined) return;
-    if (!value) {
-      chain().extendMarkRange("link").unsetLink().run();
-      return;
-    }
+    input.current!.value = current;
+    dialog.current!.showModal();
+    input.current!.select();
+  }
+  function applyLink() {
+    const raw = input.current!.value.trim();
     let url;
     try {
-      url = new URL(value);
-      if (url.protocol !== "https:" || url.username || url.password) throw Error();
+      url = new URL(raw);
+      if (!/^https:\/\//i.test(raw) || url.protocol !== "https:" || url.username || url.password)
+        throw Error();
     } catch {
-      setProblem("Use a complete address beginning with https://");
+      setProblem("Enter a full address starting with https://");
+      input.current!.focus();
       return;
     }
-    if (e.state.selection.empty && !current) {
-      chain()
+    dialog.current!.close();
+    const action = format(e);
+    if (empty && !current) {
+      action
         .insertContent({ type: "text", text: url.href, marks: [{ type: "link", attrs: { href: url.href } }] })
+        .unsetLink()
         .run();
-    } else chain().extendMarkRange("link").setLink({ href: url.href }).run();
+    } else action.extendMarkRange("link").setLink({ href: url.href }).run();
   }
   function tool(label: string, symbol: React.ReactNode, run: () => void, active?: boolean, disabled = false) {
     return (
@@ -45,11 +69,8 @@ function Toolbar({ editor: e }: { editor: Editor }) {
         title={label}
         disabled={disabled}
         aria-pressed={active}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => {
-          setProblem("");
-          run();
-        }}
+        onPointerDown={(ev) => ev.preventDefault()}
+        onClick={run}
       >
         {symbol}
       </button>
@@ -58,80 +79,166 @@ function Toolbar({ editor: e }: { editor: Editor }) {
   return (
     <>
       <div className="formatBar" role="group" aria-label="Text formatting">
-        {tool("Undo", "↶", () => chain().undo().run(), undefined, !e.can().undo())}
-        {tool("Redo", "↷", () => chain().redo().run(), undefined, !e.can().redo())}
-        {tool("Bold", <b>B</b>, () => chain().toggleBold().run(), e.isActive("bold"))}
-        {tool("Italic", <i>I</i>, () => chain().toggleItalic().run(), e.isActive("italic"))}
-        {tool("Underline", <u>U</u>, () => chain().toggleUnderline().run(), e.isActive("underline"))}
+        <select
+          aria-label="Paragraph style"
+          value={style}
+          onChange={(event) => changeStyle(e, Number(event.target.value))}
+        >
+          <option value="" disabled hidden>
+            Mixed
+          </option>
+          <option value="0">Normal</option>
+          <option value="2">Heading</option>
+          <option value="3">Subhead</option>
+        </select>
+        {tool("Bold", <b>B</b>, () => format(e).toggleBold().run(), e.isActive("bold"))}
+        {tool("Italic", <i>I</i>, () => format(e).toggleItalic().run(), e.isActive("italic"))}
+        {tool("Underline", <u>U</u>, () => format(e).toggleUnderline().run(), e.isActive("underline"))}
         {tool(
-          "Heading",
-          "H2",
-          () => chain().toggleHeading({ level: 2 }).run(),
-          e.isActive("heading", { level: 2 }),
+          "Add or change link",
+          icon("M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"),
+          link,
+          e.isActive("link"),
+        )}
+        {tool("Clear formatting", <span>Clear</span>, () => clearFormatting(e))}
+        {tool(
+          "Undo",
+          icon("M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2"),
+          () => e.chain().focus().undo().run(),
+          undefined,
+          !e.can().undo(),
         )}
         {tool(
-          "Subheading",
-          "H3",
-          () => chain().toggleHeading({ level: 3 }).run(),
-          e.isActive("heading", { level: 3 }),
+          "Redo",
+          icon("m15 5 6 6-6 6M21 11H9a6 6 0 0 0-6 6v2"),
+          () => e.chain().focus().redo().run(),
+          undefined,
+          !e.can().redo(),
         )}
-        {tool("Bulleted list", "• List", () => chain().toggleBulletList().run(), e.isActive("bulletList"))}
-        {tool("Numbered list", "1. List", () => chain().toggleOrderedList().run(), e.isActive("orderedList"))}
+        {tool(
+          "Bulleted list",
+          icon("M8 5h13M8 12h13M8 19h13M3 5h.6M3 12h.6M3 19h.6"),
+          () => format(e).command(blockStyle(0)).toggleBulletList().run(),
+          e.isActive("bulletList"),
+        )}
+        {tool(
+          "Numbered list",
+          icon("M10 7h11M10 17h11M3 5l1.5-1v6M3 10h3M2 15a2 2 0 1 1 4 1l-4 4h4"),
+          () => format(e).command(blockStyle(0)).toggleOrderedList().run(),
+          e.isActive("orderedList"),
+        )}
         {tool(
           "Center text",
-          "Center",
-          () => chain().toggleTextAlign("center").run(),
-          e.isActive({ textAlign: "center" }),
+          icon("M3 5h18M7 10h10M3 15h18M7 20h10"),
+          () => (isCentered ? format(e).unsetTextAlign().run() : format(e).setTextAlign("center").run()),
+          isCentered,
         )}
-        {tool("Quote", "Quote", () => chain().toggleBlockquote().run(), e.isActive("blockquote"))}
-        {tool("Add or change link", "Link", link, e.isActive("link"))}
-        {tool("Insert divider", "Divider", () => chain().setHorizontalRule().run())}
-        {tool("Clear formatting", "Clear", () => chain().unsetAllMarks().clearNodes().unsetTextAlign().run())}
+        {tool(
+          "Quote",
+          icon("M4 13c0-4 2-6 6-7M4 13h6v6H4zM14 13c0-4 2-6 6-7M14 13h6v6h-6z"),
+          () => format(e).toggleBlockquote().run(),
+          e.isActive("blockquote"),
+        )}
+        {tool(
+          "Insert divider",
+          icon("M3 12h18M12 3v5m-3-3 3 3 3-3M12 21v-5m-3 3 3-3 3 3"),
+          () => format(e).setHorizontalRule().run(),
+          undefined,
+          !empty || !e.can().setHorizontalRule(),
+        )}
       </div>
-      {problem && <p role="alert">{problem}</p>}
+      <dialog ref={dialog} className="paper linkEditor" aria-label="Edit link">
+        <label>
+          Link address
+          <input
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
+            ref={input}
+            placeholder="https://example.com"
+            aria-invalid={!!problem}
+            onChange={() => setProblem("")}
+            onKeyDown={(ev) => {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                applyLink();
+              }
+            }}
+          />
+        </label>
+        {problem && <p role="alert">{problem}</p>}
+        <button type="button" className="button" onClick={applyLink}>
+          {current ? "Update link" : "Add link"}
+        </button>
+        <div className="writerTop">
+          <button type="button" className="back" onClick={() => dialog.current!.close()}>
+            Cancel
+          </button>
+          {current && (
+            <button
+              type="button"
+              className="back"
+              onClick={() => {
+                dialog.current!.close();
+                format(e).extendMarkRange("link").unsetLink().run();
+              }}
+            >
+              Remove link
+            </button>
+          )}
+        </div>
+      </dialog>
     </>
   );
 }
 function RichBody({ initial, daily, onChange }: Props) {
+  const [imageHint, setImageHint] = useState(false);
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [2, 3] },
-        strike: false,
-        code: false,
-        codeBlock: false,
-        link: {
-          openOnClick: false,
-          autolink: false,
-          linkOnPaste: false,
-          protocols: [],
-          isAllowedUri: (url) => /^https:\/\/[^\s]+$/i.test(url),
-        },
-        orderedList: { keepAttributes: false },
-      }),
-      TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center"] }),
-    ],
+    extensions,
     editorProps: {
       attributes: {
         role: "textbox",
         "aria-label": "Newsletter body",
         "aria-multiline": "true",
+        "aria-describedby": "formatHint",
         spellcheck: "true",
       },
-      handlePaste: (_, event) => !!event.clipboardData?.files.length,
-      handleDrop: (_, event) => !!event.dataTransfer?.files.length,
+      handlePaste: (_, event) => {
+        if (!event.clipboardData?.files.length) return false;
+        setImageHint(true);
+        return true;
+      },
+      handleDrop: (_, event) => {
+        if (!event.dataTransfer?.files.length) return false;
+        setImageHint(true);
+        return true;
+      },
     },
     content: initial ? initial.slice(prefix.length, -"</section>".length) : daily ? starter : "",
-    onCreate: ({ editor }) => onChange(prefix + editor.getHTML() + "</section>", true),
+    onCreate: ({ editor }) => {
+      if (!initial && daily) editor.commands.setTextSelection(editor.state.doc.firstChild!.nodeSize + 1);
+      onChange(prefix + editor.getHTML() + "</section>", true);
+    },
     onUpdate: ({ editor }) => onChange(prefix + editor.getHTML() + "</section>"),
   });
   return (
-    <div className="bodyFrame">
-      {editor ? <Toolbar editor={editor} /> : <p role="status">Opening editor…</p>}
-      <EditorContent className="mailchimp-issue" editor={editor} />
-    </div>
+    <>
+      <small id="formatHint">
+        Select text to format it. To change a whole paragraph, tap inside it and choose a style.
+      </small>
+      <div className="bodyFrame">
+        {editor ? <Toolbar editor={editor} /> : <p role="status">Opening editor…</p>}
+        {imageHint && (
+          <p className="imageHint" role="status">
+            Use the image block below to add your photo.
+          </p>
+        )}
+        <EditorContent className="mailchimp-issue" editor={editor} />
+      </div>
+    </>
   );
 }
 

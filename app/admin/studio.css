@@ -293,36 +293,115 @@
   outline-offset: 2px;
 }
 .formatBar {
+  display: grid;
+  grid-template-columns: 2.35fr repeat(4, 1fr) 1.23fr repeat(7, 1fr);
   position: sticky;
   top: 0;
   z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  background: #f3f7fc;
+  gap: 2px;
+  background: #f1f5fb;
   padding: 6px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #c4d2e3;
 }
-.formatBar button {
+.formatBar button,
+.formatBar select {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   font: inherit;
+  font-size: 17px;
   font-weight: 600;
-  font-size: 15px;
+  min-width: 0;
   min-height: 44px;
-  min-width: 44px;
-  padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 5px;
   background: transparent;
   color: var(--navy);
   cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
 }
-.formatBar button:hover {
+.formatBar select {
   background: white;
-  border-color: #8aa4c4;
+  border-color: #b6c7da;
+  font-size: 16px;
+  padding-left: 4px;
+}
+.formatBar span {
+  font-size: 14px;
+}
+.formatBar i {
+  font:
+    italic bold 20px Georgia,
+    serif;
+}
+.formatBar button b {
+  font-weight: 700;
+  font-size: 19px;
+}
+.formatBar button:disabled {
+  opacity: 0.4;
+}
+@media (hover: hover) {
+  .formatBar button:not(:disabled):hover {
+    background: white;
+    border-color: #8aa4c4;
+  }
 }
 .formatBar button[aria-pressed="true"] {
   background: var(--navy);
   color: white;
+}
+.formatBar :focus-visible {
+  outline: 3px solid #2479b5;
+  outline-offset: -2px;
+}
+@media (max-width: 830px) {
+  .formatBar {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 1px;
+    padding: 4px;
+  }
+  .formatBar select {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 365px) {
+  .writing .bodyFrame {
+    margin-inline: -8px;
+  }
+  .formatBar {
+    padding: 1px;
+  }
+  .formatBar select {
+    font-size: 15px;
+    padding: 0;
+  }
+  .formatBar span {
+    font-size: 13px;
+  }
+}
+.linkEditor {
+  width: min(380px, 94vw);
+  color: var(--navy);
+}
+.linkEditor label,
+.linkEditor .writerTop {
+  margin: 6px 0 14px;
+}
+.linkEditor .writerTop {
+  margin-bottom: 0;
+}
+.linkEditor::backdrop {
+  background: #00183799;
+}
+.imageHint {
+  margin: 10px 16px;
+  font-weight: 600;
+}
+#formatHint {
+  display: block;
+  margin: 0 0 10px;
 }
 .writing .tiptap,
 .writing .imported {
@@ -379,14 +458,6 @@
   .writing .paper {
     padding: 14px;
   }
-  .formatBar {
-    gap: 1px;
-    padding: 3px;
-  }
-  .formatBar button {
-    padding: 0 6px;
-    font-size: 14px;
-  }
   .writing .tiptap {
     padding: 12px;
   }
@@ -398,18 +469,47 @@
   }
 }
 
-.writing .tiptap > p:only-child:has(> br:only-child)::before {
-  content: "Start writing your newsletter…";
+.writing .tiptap > p {
+  position: relative;
+}
+.writing .tiptap > p:has(> br.ProseMirror-trailingBreak:only-child):not([style])::before {
+  content: "Write here…";
   color: #66738a;
   pointer-events: none;
-  float: left;
-  height: 0;
+  position: absolute;
+  left: 0;
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+  font-size: 16px;
 }
 .writing .tiptap :is(p, h2, h3, li) {
-  scroll-margin-top: 160px;
+  scroll-margin-top: 115px;
 }
 @media (max-height: 540px) {
   .formatBar {
     position: static;
   }
+}
+
+.jumpIssues {
+  display: none;
+}
+@media (max-width: 760px) {
+  .jumpIssues {
+    display: block;
+  }
+}
+.ledger nav .back {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.startIssue {
+  overflow-wrap: anywhere;
+}
+.desk .drop small[role="alert"] {
+  color: #b5001a;
 }

@@ -602,3 +602,9 @@ img { display: block; max-width: 100%; }
 .mailchimp-issue :is(.tiptap,section[data-edition="rich"]) blockquote{border-left:4px solid #ffca28;background:#f2f6fb;color:#001c52;padding:10px 16px;margin:18px 0}
 .mailchimp-issue :is(.tiptap,section[data-edition="rich"]) hr{border:0;border-top:2px solid var(--line);margin:24px 0}
 .mailchimp-issue :is(.tiptap,section[data-edition="rich"]) > :first-child{margin-top:0}
+
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) :is(h2,h3) {font-weight:600}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) :is(h2,h3) strong {font-weight:900}
+.mailchimp-issue section[data-edition="rich"] :is(p,h2,h3) {white-space:pre-wrap}
+.mailchimp-issue section[data-edition="rich"] :is(p,h2,h3):empty::before {content:"\00a0"}
+.mailchimp-issue :is(.tiptap,section[data-edition="rich"]) :is(ul,ol) {padding-inline-start:1.6em}

@@ -28,21 +28,35 @@ function date(value: string) {
 export default async function Desk({
   searchParams,
 }: {
-  searchParams: Promise<{ preview?: string; done?: string; edit?: string; reuse?: string; write?: string }>;
+  searchParams: Promise<{
+    preview?: string;
+    done?: string;
+    edit?: string;
+    reuse?: string;
+    write?: string;
+    page?: string;
+  }>;
 }) {
   const user = await getFreshAuthenticatedUser();
   if (!user) redirect("/login");
   if (!user.email_confirmed_at || !(await isPublisher(user.id))) notFound();
-  const { preview, done, edit, reuse, write } = await searchParams;
+  const { preview, done, edit, reuse, write, page } = await searchParams;
+  const pageNumber = page && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1;
+  const pageSize = 15;
+  const offset = (pageNumber - 1) * pageSize;
   const selected = edit || preview;
   const composing = !!(edit || reuse || write);
   const db = getSupabaseAdmin();
-  const { data: rows, error } = await db
-    .from("newsletter_issues")
-    .select("id,title,is_published,published_at,created_at,slug,image_path")
-    .eq("source", "admin")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { data: rows, error } =
+    selected || composing
+      ? { data: [], error: null }
+      : await db
+          .from("newsletter_issues")
+          .select("id,title,is_published,published_at,created_at,updated_at,slug,image_path")
+          .eq("source", "admin")
+          .order("updated_at", { ascending: false })
+          .order("id")
+          .range(offset, offset + pageSize);
   if (error) throw Error("Publishing desk unavailable");
   const { data: item, error: failure } = selected
     ? await db
@@ -69,9 +83,11 @@ export default async function Desk({
           .limit(5)
       : { data: null };
   const mode = edit ? "Edit newsletter" : reuse ? "Use template" : "New newsletter";
-  const recent = rows
-    .filter((row) => row.is_published && !row.image_path)
-    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
+  const recent =
+    pageNumber === 1 &&
+    rows
+      .filter((row) => row.is_published && !row.image_path)
+      .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
   const daily = write === "daily";
   const messages: Record<string, string> = {
     published: "Newsletter published. Subscribers can read it now.",
@@ -182,12 +198,12 @@ export default async function Desk({
                 </Link>
                 {recent && (
                   <Link className="back" href={"/admin?reuse=" + recent.slug}>
-                    Reuse latest issue →
+                    Reuse “{recent.title}” →
                   </Link>
                 )}
                 {archive?.length ? (
                   <details>
-                    <summary>Earlier newsletter templates</summary>
+                    <summary>Imported templates · text edits only</summary>
                     {archive.map((row) => (
                       <Link className="back" key={row.slug} href={"/admin?reuse=" + row.slug}>
                         {row.title}
@@ -196,25 +212,43 @@ export default async function Desk({
                   </details>
                 ) : null}
               </section>
+              <a className="back jumpIssues" href="#issues">
+                View drafts and published issues ↓
+              </a>
               <Composer />
             </div>
             <section className="paper ledger">
-              <h2>Recent issues</h2>
+              <h2 id="issues">{pageNumber === 1 ? "Recent issues" : "Earlier issues"}</h2>
               <small>All times Eastern</small>
-              {!rows.length && (
+              {!rows.length && pageNumber === 1 && (
                 <p>
                   Saved drafts and releases will appear here. Open a draft to review it before publishing.
                 </p>
               )}
-              {rows.map((row) => (
+              {rows.slice(0, pageSize).map((row) => (
                 <Link key={row.id} href={"/admin?preview=" + row.id}>
                   <span className={!row.is_published ? "draft" : "live"}>
                     {!row.is_published ? "Draft" : "Published"}
                   </span>
                   <b>{row.title}</b>
-                  <small>{date(row.is_published ? row.published_at : row.created_at)} →</small>
+                  <small>{date(row.is_published ? row.published_at : row.updated_at)} →</small>
                 </Link>
               ))}
+              {pageNumber > 1 && !rows.length && <p>No more issues on this page.</p>}
+              {(pageNumber > 1 || rows.length > pageSize) && (
+                <nav className="deskActions" aria-label="Issue pages">
+                  {pageNumber > 1 && (
+                    <Link className="back" href={"/admin?page=" + (pageNumber - 1) + "#issues"}>
+                      ← Newer issues
+                    </Link>
+                  )}
+                  {rows.length > pageSize && (
+                    <Link className="back" href={"/admin?page=" + (pageNumber + 1) + "#issues"}>
+                      Older issues →
+                    </Link>
+                  )}
+                </nav>
+              )}
             </section>
           </div>
         )}

@@ -1,16 +1,16 @@
 import "server-only";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
-import { imageTypes, maxUpload } from "./publication";
+import { fileProblem } from "./publication";
 import { plainTextFromHtml, sanitizeMailchimpHtml } from "../lib/mailchimp/sanitize";
 
 export class UploadError extends Error {}
 
 export async function prepareFile(file: File, imageOnly: boolean) {
-  if (!file.size || file.size > maxUpload) throw new UploadError("Choose a nonempty file up to 4 MB.");
+  const problem = fileProblem(file, imageOnly);
+  if (problem) throw new UploadError(problem);
   const input = Buffer.from(await file.arrayBuffer());
   if (!imageOnly && /\.html?$/i.test(file.name)) {
-    if (input.length > 500000) throw new UploadError("HTML newsletters must be under 500 KB.");
     const html = sanitizeMailchimpHtml(input.toString("utf8")).trim();
     const images = html.match(/<img\b[^>]*>/gi) || [];
     if (!plainTextFromHtml(html).replace(/[\s\u200B-\u200D\uFEFF]|&nbsp;/gi, "") && !images.length)
@@ -20,7 +20,6 @@ export async function prepareFile(file: File, imageOnly: boolean) {
     if (/\*\|[^|]*\|\*/.test(html)) throw new UploadError("Remove email merge tags before uploading.");
     return { html, hash: createHash("sha256").update(html).digest("hex") };
   }
-  if (!imageTypes.includes(file.type)) throw new UploadError("Use a JPG, PNG or WebP image.");
   try {
     const image = sharp(input, { limitInputPixels: 40000000, failOn: "error" });
     const meta = await image.metadata();

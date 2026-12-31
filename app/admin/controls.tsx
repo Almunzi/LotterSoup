@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { maxUpload } from "../../admin/publication";
+import { fileProblem, imageTypes } from "../../admin/publication";
 
 function usePost() {
   const [error, setError] = useState("");
@@ -10,10 +10,14 @@ function usePost() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/admin", { method: "POST", body: form });
-      const result = await res.json();
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        body: form,
+        signal: AbortSignal.timeout(45000),
+      });
+      const result = res.status === 413 ? { error: "Choose a smaller file." } : await res.json();
       if (!res.ok) {
-        setError(result.error);
+        setError(result.error || "Unable to save. Check the form and try again.");
         setBusy(false);
         return;
       }
@@ -33,6 +37,7 @@ function FileField({
   imageOnly?: boolean;
   onSelect?: (selected: boolean) => void;
 }) {
+  const [invalid, setInvalid] = useState("");
   const [filename, setFilename] = useState("");
   return (
     <label className="drop">
@@ -42,14 +47,17 @@ function FileField({
         name="file"
         type="file"
         required
-        accept={(imageOnly ? "" : ".html,.htm,") + "image/jpeg,image/png,image/webp"}
+        accept={(imageOnly ? "" : ".html,.htm,") + imageTypes.join(",")}
         onChange={(e) => {
           const file = e.target.files?.[0];
           setFilename(file?.name || "");
           onSelect?.(!!file);
-          e.target.setCustomValidity(file && file.size > maxUpload ? "Please choose a file under 4 MB." : "");
+          const message = file ? fileProblem(file, imageOnly) : "";
+          setInvalid(message);
+          e.target.setCustomValidity(message);
         }}
       />
+      {invalid && <small role="alert">{invalid}</small>}
     </label>
   );
 }
@@ -59,7 +67,10 @@ export function Composer() {
   return (
     <section className="paper">
       <h2>Upload a file</h2>
-      <small>Upload your issue first. You can add an image below it on the preview screen.</small>
+      <small>
+        Already have an HTML file or a finished image? Upload it here. Use Write newsletter for full
+        formatting.
+      </small>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -90,6 +101,7 @@ export function DraftControls({ id, version, hasImage }: { id: string; version: 
   const { busy, error, post } = usePost();
   const [selected, setSelected] = useState(false);
   function submit(action: "image" | "remove" | "discard" | "publish", form = new FormData()) {
+    if (action === "remove" && !confirm("Remove this image from the draft?")) return;
     if (action === "publish" && !confirm("Publish this newsletter to subscribers now?")) return;
     if (action === "discard" && !confirm("Discard this draft and its images?")) return;
     form.set("action", action);

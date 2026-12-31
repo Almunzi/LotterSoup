@@ -1,7 +1,7 @@
 "use client";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Body } from "./body";
-import { maxUpload, imageTypes } from "../../admin/publication";
+import { fileProblem, imageTypes } from "../../admin/publication";
 
 type Copy = { title: string; excerpt: string; html: string };
 type Props = Copy & {
@@ -335,9 +335,10 @@ export function NewsletterEditor(props: Props) {
                   const file = e.target.files?.[0];
                   if (!file) return;
                   setError("");
-                  if (!imageTypes.includes(file.type) || !file.size || file.size > maxUpload) {
+                  const message = fileProblem(file, true);
+                  if (message) {
                     e.target.value = "";
-                    setPhotoError("Choose a JPG, PNG or WebP up to 4 MB.");
+                    setPhotoError(message);
                     return;
                   }
                   setPhotoError("");
@@ -376,6 +377,7 @@ export function NewsletterEditor(props: Props) {
                 onClick={() => {
                   if (photo) {
                     setPhoto(null);
+                    setPhotoError("");
                     fileField.current!.value = "";
                   } else setRemove(!remove);
                   setDirty(true);
