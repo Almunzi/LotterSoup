@@ -1,3 +1,4 @@
+import { LoginPassword } from "./login-password";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthMessage, AuthShell } from "../../components/auth-shell";
@@ -39,7 +40,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
       <label htmlFor="email">Email address</label>
       <input id="email" name="email" type="email" autoComplete="email" required />
       <div className="auth-label-row"><label htmlFor="password">Password</label><Link href="/forgot-password">Forgot password?</Link></div>
-      <input id="password" name="password" type="password" autoComplete="current-password" required />
+      <LoginPassword />
       <PendingSubmitButton className="button" pendingLabel="Signing in…">Sign in</PendingSubmitButton>
     </PendingForm>
     <p className="auth-switch">Just subscribed? Use the account link on your Stripe confirmation page.</p>
